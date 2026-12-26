@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Maquete elétrica do sítio</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ecef; font: 14px system-ui, sans-serif; color: #212529; }
+  canvas { display: block; touch-action: none; }
+  /* no celular, segurar ou tocar duas vezes não pode selecionar texto nem abrir menu */
+  *, *::before, *::after { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  button { touch-action: manipulation; }
+  #setas { touch-action: none; }
+  #barra { position: fixed; top: 0; left: 0; right: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: calc(8px + env(safe-area-inset-top)) 8px 8px; }
+  button { font: inherit; border: 1px solid #adb5bd; background: #fff; color: inherit; border-radius: 8px; padding: 9px 12px; cursor: pointer; }
+  button.ativo { background: #212529; border-color: #212529; color: #fff; }
+  #legenda { position: fixed; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); background: #ffffffe6; border-radius: 8px; padding: 6px 10px; font-size: 12px; line-height: 1.7; pointer-events: none; }
+  #legenda i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+  #card { position: fixed; z-index: 2; width: 260px; max-height: 60vh; overflow: auto; background: #fff; border-radius: 12px; box-shadow: 0 8px 30px #0004; padding: 12px 14px; }
+  #card[hidden] { display: none; }
+  #card section { border-left: 5px solid; padding-left: 10px; margin-top: 8px; }
+  #card h3 { margin: 0 0 4px; font-size: 15px; }
+  #card p { margin: 2px 0; }
+  #fechar { float: right; padding: 2px 9px; }
+  #setas { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); display: none; grid-template-columns: repeat(3, 62px); grid-auto-rows: 62px; gap: 6px; }
+  #setas button { font-size: 22px; padding: 0; background: #ffffffd9; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #ajuda { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 140px; display: none; background: #ffffffe6; border-radius: 8px; padding: 6px 10px; font-size: 12px; pointer-events: none; }
+  .andando #setas { display: grid; }
+  #subir { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(165px + env(safe-area-inset-bottom)); background: #212529; color: #fff; border-color: #212529; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 16px #0005; }
+  #card .acao { margin-top: 10px; width: 100%; }
+  .andando #ajuda { display: block; }
+  .andando #legenda { display: none !important; }
+  @media (max-width: 600px) {
+    .andando #card { top: 130px !important; bottom: auto !important; }
+    #card { left: 8px !important; right: 8px; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: 42vh; }
+    button { padding: 9px 10px; font-size: 13px; }
+    #legenda { right: 8px; display: flex; flex-wrap: wrap; justify-content: center; column-gap: 12px; font-size: 11px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="barra">
+  <button id="camera">Vista Superior 2D</button>
+  <button id="andar">🚶 Andar na casa</button>
+  <button id="telha">🏠 Telhado</button>
+  <button data-filtro="todos" class="ativo">Todos</button>
+  <button data-filtro="lampada">Lâmpadas</button>
+  <button data-filtro="tomada">Tomadas</button>
+  <button data-filtro="comando">Interruptores/Quadros</button>
+</div>
+<div id="legenda"></div>
+<div id="card" hidden></div>
+<button id="subir" hidden></button>
+<div id="setas">
+  <span></span><button data-ir="frente" aria-label="Andar para frente">▲</button><span></span>
+  <button data-ir="esquerda" aria-label="Andar para a esquerda">◀</button><button data-ir="tras" aria-label="Andar para trás">▼</button><button data-ir="direita" aria-label="Andar para a direita">▶</button>
+</div>
+<div id="ajuda">Arraste o dedo para olhar em volta. Toque num ponto para ver os detalhes.</div>
+
+<!-- ============ PONTOS ELÉTRICOS (edite aqui) ============
+  x = metros a partir da parede esquerda | z = metros a partir da parede do topo da planta
+  y = altura em metros | semBocal = lâmpada só no fio | d2 = afastamento usado apenas na vista 2D
+  Tomada de bancada: troque o "y" para 1.1
+  modulos = tomadas ou teclas na mesma placa (1 se não informado) | semEspelho | pendente | avulso (disjuntor solto)
+-->
+<script type="application/json" id="pontos">
+[
+ {"id":"L1","tipo":"lampada","comodo":"Quarto superior esquerdo","x":1.15,"y":2.7,"z":1.28},
+ {"id":"L2","tipo":"lampada","comodo":"Cozinha","x":4.58,"y":2.7,"z":1.31,"pendente":true},
+ {"id":"L3","tipo":"lampada","comodo":"Banheiro 1","x":0.98,"y":2.7,"z":3.52},
+ {"id":"L4","tipo":"lampada","comodo":"Banheiro 2","x":1.02,"y":2.7,"z":4.80},
+ {"id":"L5","tipo":"lampada","comodo":"Quarto inferior esquerdo","x":1.39,"y":2.7,"z":7.42},
+ {"id":"L6","tipo":"lampada","pendente":true,"comodo":"Sala","x":4.49,"y":2.7,"z":4.45},
+ {"id":"L7","tipo":"lampada","comodo":"Sala","x":4.36,"y":2.7,"z":8.17,"pendente":true},
+ {"id":"L8","tipo":"lampada","comodo":"Área externa (aba superior)","x":5.55,"y":2.7,"z":-1.0},
+ {"id":"L9","tipo":"lampada","comodo":"Área externa (aba superior)","x":7.3,"y":2.7,"z":-1.1},
+ {"id":"L10","tipo":"lampada","comodo":"Área externa (aba esquerda, canto superior)","x":-1.05,"y":2.7,"z":0.1},
+ {"id":"L11","tipo":"lampada","comodo":"Área externa (aba esquerda)","x":-1.05,"y":2.7,"z":4.21},
+ {"id":"L12","tipo":"lampada","comodo":"Área externa (aba direita)","x":7.3,"y":2.7,"z":4.59},
+ {"id":"L13","tipo":"lampada","comodo":"Área externa (aba inferior)","x":-1.05,"y":2.7,"z":10.7},
+ {"id":"L14","tipo":"lampada","comodo":"Área externa (aba inferior)","x":2.26,"y":2.7,"z":10.66,"semBocal":true},
+ {"id":"L15","tipo":"lampada","comodo":"Área externa (aba inferior)","x":7.3,"y":2.7,"z":10.7,"semBocal":true},
+
+ {"id":"L16","tipo":"lampada","comodo":"Depósito","x":2.7,"y":2.4,"z":-1.15,"obs":"Bocal no telhado, perto da porta, à direita de quem entra"},
+
+ {"id":"F1","tipo":"alcapao","comodo":"Quarto superior esquerdo","x":2.5,"y":2.79,"z":2.54,"obs":"Buraco no gesso, no canto ao lado da porta. É o acesso ao forro da casa"},
+ {"id":"CX1","tipo":"caixa","comodo":"Em cima do Banheiro 2 (no forro)","x":1.0,"y":3.2,"z":4.85,"obs":"Caixa d'água sobre o banheiro do quarto. Conferir a ligação com a bomba e afastar a fiação"},
+
+ {"id":"F2","tipo":"fios","comodo":"Forro","x":2.2,"y":3.3,"z":4.1,"obs":"Fios soltos vistos no vídeo: um cabo claro pendurado do telhado e fios verdes sobre o forro. O eletricista precisa identificar e refazer em eletroduto"},
+
+ {"id":"T1","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":0.8,"obs":"Tomada alta, ao lado do fogão"},
+ {"id":"T2","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":1.8,"obs":"Tomada alta, acima da pia, ao lado da torneira. Está sem espelho (tampa), com a fiação exposta","semEspelho":true},
+ {"id":"T3","tipo":"tomada","comodo":"Cozinha","x":5.65,"y":0.45,"z":2.8,"obs":"Embaixo, no mesmo ponto da tomada do lado da sala (T10)"},
+ {"id":"T4","tipo":"tomada","comodo":"Quarto superior esquerdo","x":1.86,"y":0.65,"z":2.8,"obs":"Na entrada do quarto, abaixo do interruptor. Fica atrás da beliche: afastar a cama para mexer"},
+ {"id":"T5","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.5,"y":0.45,"z":5.51,"obs":"Embaixo, na parede da TV. Está sem espelho (tampa), com a fiação exposta","semEspelho":true},
+ {"id":"T6","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.02,"z":5.51,"obs":"Parede da TV, na mesma placa do interruptor I5 (liga a TV)"},
+ {"id":"T7","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":2.67,"y":0.7,"z":9.26,"obs":"Perto da janela, na parede à esquerda de quem olha para ela"},
+ {"id":"T8","tipo":"tomada","comodo":"Sala","x":3.01,"y":1.1,"z":3.0,"obs":"Tomada alta, à esquerda da passagem para a cozinha"},
+ {"id":"T9","tipo":"tomada","comodo":"Sala","x":3.28,"y":0.45,"z":3.0,"obs":"Tomada baixa, à esquerda da passagem para a cozinha"},
+ {"id":"T10","tipo":"tomada","comodo":"Sala","x":5.65,"y":0.45,"z":3.0,"obs":"Tomada baixa, à direita da passagem"},
+ {"id":"T11","tipo":"tomada","comodo":"Sala","x":2.87,"y":0.3,"z":5.79},
+ {"id":"T12","tipo":"tomada","comodo":"Sala","x":6.15,"y":0.45,"z":8.1,"obs":"Parede ao lado da janela, perto do chão"},
+ {"id":"T13","tipo":"tomada","comodo":"Sala","x":3.57,"y":0.45,"z":9.51,"obs":"Embaixo do roteador (onde ele está ligado)"},
+ {"id":"C1","tipo":"buraco","comodo":"Sala","x":6.15,"y":0.45,"z":7.85,"obs":"Só o buraco na parede, sem tomada. Fica à esquerda da tomada T12"},
+
+ {"id":"I2","tipo":"interruptor","comodo":"Quarto superior esquerdo","x":1.86,"y":1.2,"z":2.8,"d2":[0,-0.2],"obs":"Na entrada do quarto, ao lado da porta. Fica atrás da beliche: afastar a cama para mexer"},
+ {"id":"I3","tipo":"interruptor","comodo":"Banheiro 1","x":1.91,"y":1.1,"z":4.06},
+ {"id":"I4","tipo":"interruptor","comodo":"Banheiro 2","x":1.04,"y":1.1,"z":5.31},
+ {"id":"I5","tipo":"interruptor","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.18,"z":5.51,"d2":[0,0.2],"obs":"Parede da TV, perto da porta da sala, na mesma placa da tomada T6"},
+ {"id":"I6","tipo":"interruptor","comodo":"Sala","x":5.39,"y":1.15,"z":3.0,"d2":[0,0.2],"obs":"À direita da passagem para a cozinha"},
+ {"id":"I7","tipo":"interruptor","modulos":2,"comodo":"Sala","x":4.56,"y":1.15,"z":9.51,"obs":"Parede da janela, logo ao lado da janela"},
+ {"id":"I8","tipo":"interruptor","modulos":2,"comodo":"Sala","x":4.37,"y":1.15,"z":9.51,"obs":"Parede da janela, ao lado do outro interruptor"},
+
+ {"id":"AC1","tipo":"ar","comodo":"Quarto superior esquerdo","x":0.17,"y":2.4,"z":1.95,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
+
+ {"id":"AC2","tipo":"ar","comodo":"Quarto inferior esquerdo","x":0.17,"y":2.4,"z":8.2,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
+ {"id":"Q1","tipo":"quadro","comodo":"Cozinha","x":4.24,"y":1.35,"z":0.10,"obs":"Entre o interruptor da bomba e o interruptor"},
+ {"id":"I1","tipo":"interruptor","comodo":"Cozinha","x":4.46,"y":1.35,"z":0.10,"obs":"Entre o disjuntor e a janela"},
+ {"id":"Q2","tipo":"quadro","comodo":"Sala","x":3.49,"y":1.45,"z":9.51,"obs":"Parede da janela, acima do roteador","avulso":true},
+ {"id":"B1","tipo":"bomba","comodo":"Cozinha","x":4.03,"y":1.5,"z":0.10,"obs":"Interruptor da bomba d'água, a 1,00 m do canto esquerdo da parede da janela"}
+]
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const TIPOS = {
+  lampada:     { nome: 'Lâmpada', cor: 0xf2c200, filtro: 'lampada' },
+  tomada:      { nome: 'Tomada', cor: 0xe8102e, filtro: 'tomada' },
+  buraco:      { nome: 'Buraco sem tomada', cor: 0x111111, filtro: 'tomada' },
+  interruptor: { nome: 'Interruptor', cor: 0x005a87, filtro: 'comando' },
+  ar:          { nome: 'Ar-condicionado', cor: 0x9ad4ff, filtro: 'tomada' },
+  quadro:      { nome: 'Quadro de disjuntores', cor: 0x5d3a1a, filtro: 'comando' },
+  fios:        { nome: 'Fios soltos no forro', cor: 0x12b886, filtro: 'acesso' },
+  alcapao:     { nome: 'Acesso ao forro', cor: 0x2b2118, filtro: 'acesso' },
+  caixa:       { nome: "Caixa d'água", cor: 0x1f6fd1, filtro: 'acesso' },
+  bomba:       { nome: "Interruptor da bomba d'água", cor: 0x00c21f, filtro: 'comando' }
+};
+const SEM_BOCAL = 0xff6a00;
+const pontos = JSON.parse(document.getElementById('pontos').textContent);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.prepend(renderer.domElement);
+const cena = new THREE.Scene();
+cena.background = new THREE.Color(0xe9ecef);
+cena.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.2));
+const sol = new THREE.DirectionalLight(0xffffff, 0.7);
+sol.position.set(5, 8, 3);
+cena.add(sol);
+
+// A casa vai de x 0..6.25 e z 0..9.61; o grupo centraliza tudo na origem
+const casa = new THREE.Group();
+casa.position.set(-3.12, 0, -4.8);
+cena.add(casa);
+
+function bloco(x1, x2, y1, y2, z1, z2, mat, pai = casa) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), mat);
+  m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  pai.add(m);
+  return m;
+}
+const fosco = cor => new THREE.MeshLambertMaterial({ color: cor });
+const vidro = (cor, opacity) => new THREE.MeshLambertMaterial({ color: cor, transparent: true, opacity, depthWrite: false });
+
+// Pisos: abas externas e área interna
+bloco(-2.25, 8.5, -0.12, -0.04, -2.3, 11.86, fosco(0xbfc3c7));
+bloco(0, 6.25, -0.04, 0, 0, 9.61, fosco(0xd2ae82));
+
+// Paredes: [eixo, posição, início, fim, [aberturas: início, fim, tipo]]
+const PAREDES = [
+  ['x', 0,    0, 6.25, [[4.58, 5.68, 'janela', 0.9, 2.0]]],
+  ['x', 9.61, 0, 6.25, [[1.02, 2.22, 'janela', 0.9, 2.0], [4.78, 5.89, 'janela', 0.55, 2.1, 'arco']]],
+  ['z', 0,    0, 9.61, [[0.20, 1.15, 'janela', 1.0, 2.3, 'quadriculada'], [3.38, 3.72, 'janela', 1.6, 1.95], [4.70, 5.04, 'janela', 1.6, 2.0]]],
+  ['z', 6.25, 0, 9.61, [[3.33, 4.22, 'porta']]],
+  ['z', 2.92, 0, 2.90, []],
+  ['x', 2.90, 0, 6.25, [[2.06, 2.77, 'porta'], [3.89, 5.09, 'vao']]],
+  ['z', 2.01, 2.90, 5.41, [[3.15, 3.85, 'porta']]],
+  ['x', 4.29, 0, 2.01, []],
+  ['x', 5.41, 0, 2.77, [[0.17, 0.88, 'porta'], [2.05, 2.75, 'porta']]],
+  ['z', 2.77, 5.41, 9.61, []],
+  // depósito 3,20 x 1,50 m, encostado no quarto; 'teto' = sobe até o telhado da aba, inclinado
+  ['x', -1.55, 0, 3.2, [], 'teto'],
+  ['z', 0, -1.55, -0.05, [], 'teto'],
+  ['z', 3.2, -1.55, -0.05, [[-0.85, -0.15, 'porta']], 'teto']
+];
+const matParede = vidro(0x6c757d, 0.22), matTopo = new THREE.LineBasicMaterial({ color: 0x343a40 });
+const matPorta = vidro(0x8a5a2b, 0.45), matJanela = vidro(0x4dabf7, 0.45), matBatente = fosco(0x8a5a2b);
+
+const muros = [], obstaculos = [];
+for (const [eixo, pos, ini, fim, aberturas, alto = 2.8] of PAREDES) {
+  const trecho = (a, b, y1, y2, mat, esp = 0.05) =>
+    eixo === 'x' ? bloco(a, b, y1, y2, pos - esp, pos + esp, mat) : bloco(pos - esp, pos + esp, y1, y2, a, b, mat);
+  const parede = (a, b, y1, y2) => {
+    const m = trecho(a, b, y1, y2 === 'teto' ? 2.8 : y2, matParede);
+    if (y2 === 'teto') {
+      // o topo acompanha a água do telhado: desce da casa para fora
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++)
+        if (pos.getY(i) > 0) pos.setY(i, 3.14 + 0.32 * (m.position.z + pos.getZ(i)) - m.position.y);
+    }
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), matTopo));
+    muros.push(m);
+    // vergas (acima de portas) não bloqueiam quem passa por baixo
+    if (y1 === 0) obstaculos.push(eixo === 'x' ? [a, b, pos - 0.05, pos + 0.05] : [pos - 0.05, pos + 0.05, a, b]);
+  };
+  let cursor = ini;
+  for (const [a, b, tipo, peitoril = 1.0, verga = 2.1, arco] of aberturas) {
+    if (a > cursor) parede(cursor, a, 0, alto);
+    if (tipo === 'janela') {
+      parede(a, b, 0, peitoril); parede(a, b, verga, alto);
+      trecho(a, b, peitoril, verga, matJanela, 0.02);
+      if (arco === 'quadriculada') {
+        // só para paredes no eixo z
+        const madeira = fosco(0x9c5a3c);
+        for (let i = 0; i <= 3; i++) {
+          const q = a + (b - a) * i / 3;
+          bloco(pos - 0.06, pos + 0.06, peitoril, verga, q - 0.02, q + 0.02, madeira);
+        }
+        for (let i = 0; i <= 6; i++) {
+          const h = peitoril + (verga - peitoril) * i / 6;
+          bloco(pos - 0.06, pos + 0.06, h - 0.02, h + 0.02, a, b, madeira);
+        }
+      }
+      if (arco === 'arco') {
+        const meia = new THREE.Mesh(new THREE.CircleGeometry((b - a) / 2, 24, 0, Math.PI),
+          new THREE.MeshLambertMaterial({ color: 0x4dabf7, side: THREE.DoubleSide }));
+        meia.scale.y = 0.6;
+        // um arco em cada face da parede (só para paredes no eixo x)
+        for (const lado of [-0.056, 0.056]) {
+          const m = meia.clone();
+          m.position.set((a + b) / 2, verga, pos + lado);
+          casa.add(m);
+        }
+      }
+    } else {
+      parede(a, b, 2.1, alto);
+      if (tipo === 'porta') {
+        trecho(a, b, 0, 0.03, matBatente, 0.07);
+        trecho(a, b, 0.03, 2.1, matPorta, 0.015);
+      }
+    }
+    cursor = b;
+  }
+  if (fim > cursor) parede(cursor, fim, 0, alto);
+}
+
+// Banheiros: piso, revestimento das paredes e chuveiros (conforme as fotos)
+const matRevest = [];
+function azulejo(cor) {
+  const m = vidro(cor, 0.45);
+  matRevest.push(m);
+  return m;
+}
+// face = posição da face interna; furos = portas e janelas [início, fim, y1, y2]
+function revestir(eixo, face, ini, fim, faixas, furos = []) {
+  for (const [y1, y2, mat] of faixas) {
+    const cortes = [ini, fim, ...furos.flatMap(f => [f[0], f[1]])].sort((a, b) => a - b);
+    for (let i = 0; i < cortes.length - 1; i++) {
+      const [a, b] = [cortes[i], cortes[i + 1]];
+      if (b - a < 0.001) continue;
+      const furo = furos.find(f => a >= f[0] && b <= f[1]);
+      const pedacos = furo ? [[y1, Math.min(y2, furo[2])], [Math.max(y1, furo[3]), y2]] : [[y1, y2]];
+      for (const [c, d] of pedacos) {
+        if (d - c < 0.001) continue;
+        if (eixo === 'x') bloco(a, b, c, d, face - 0.004, face + 0.004, mat);
+        else bloco(face - 0.004, face + 0.004, c, d, a, b, mat);
+      }
+    }
+  }
+}
+// Banheiro 1 (social): azulejo branco até meia parede
+const branco = [[0, 0.95, azulejo(0xf4f4f0)]];
+revestir('z', 0.055, 2.95, 4.24, branco);
+revestir('x', 2.955, 0.05, 1.96, branco);
+revestir('x', 4.235, 0.05, 1.96, branco);
+revestir('z', 1.955, 2.95, 4.24, branco, [[3.15, 3.85, 0, 2.1]]);
+// Banheiro 2 (do quarto): branco, marrom, faixa decorada e madeira escura no alto
+const quarto = [[0, 1.2, azulejo(0xf4f4f0)], [1.2, 1.75, azulejo(0x7a5848)], [1.75, 2.05, azulejo(0xd8c29a)], [2.05, 2.8, azulejo(0x4a2c1d)]];
+revestir('z', 0.055, 4.34, 5.36, quarto, [[4.70, 5.04, 1.6, 2.0]]);
+revestir('x', 4.345, 0.05, 1.96, quarto);
+revestir('x', 5.355, 0.05, 1.96, quarto, [[0.17, 0.88, 0, 2.1]]);
+revestir('z', 1.955, 4.34, 5.36, quarto);
+bloco(0.05, 1.96, 0, 0.012, 2.95, 4.24, fosco(0xdededa));
+bloco(0.05, 1.96, 0, 0.012, 4.34, 5.36, fosco(0x8b5e45));
+// Chuveiros (frios, sem ligação elétrica nas fotos)
+function chuveiro(x, z, sentido, y, cor) {
+  bloco(x - 0.015, x + 0.015, y, y + 0.03, Math.min(z, z + sentido * 0.28), Math.max(z, z + sentido * 0.28), fosco(cor));
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.05, 20), fosco(cor));
+  disco.position.set(x, y - 0.01, z + sentido * 0.3);
+  casa.add(disco);
+}
+chuveiro(0.5, 4.23, -1, 1.95, 0xffffff);
+chuveiro(0.5, 4.35, 1, 1.95, 0x8d949a);
+
+// Telhado de cerâmica em dois níveis (varanda nas 4 abas + casa), como na foto da entrada
+const telhado = new THREE.Group();
+casa.add(telhado);
+const matTelha = new THREE.MeshLambertMaterial({ color: 0xa8603a, side: THREE.DoubleSide });
+const matFiada = new THREE.LineBasicMaterial({ color: 0x6e3a20 });
+// água do telhado: beiral a-b embaixo, c-d em cima
+function agua(a, b, c, d) {
+  const [A, B, C, D] = [a, b, c, d].map(v => new THREE.Vector3(...v));
+  const geo = new THREE.BufferGeometry().setFromPoints([A, B, C, A, C, D]);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, matTelha);
+  const fiadas = [];
+  const n = Math.ceil(A.distanceTo(B) / 0.25);
+  for (let i = 0; i <= n; i++) fiadas.push(A.clone().lerp(B, i / n), D.clone().lerp(C, i / n));
+  telhado.add(m, new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(fiadas), matFiada));
+  muros.push(m);
+}
+function quatroAguas(baixo, yb, cima, yc) {
+  const cantos = ([x1, x2, z1, z2], y) => [[x1, y, z1], [x2, y, z1], [x2, y, z2], [x1, y, z2]];
+  const b = cantos(baixo, yb), c = cantos(cima, yc);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; agua(b[i], b[j], c[j], c[i]); }
+}
+quatroAguas([-2.45, 8.7, -2.5, 12.06], 2.35, [0, 6.25, 0, 9.61], 3.15);
+quatroAguas([-0.35, 6.6, -0.35, 9.96], 3.4, [3.12, 3.13, 2.9, 6.7], 4.7);
+// faixa de parede entre os dois telhados
+const matFaixa = fosco(0xe6e1d6);
+for (const [x1, x2, z1, z2] of [[-0.05, 6.3, -0.05, 0.05], [-0.05, 6.3, 9.56, 9.66], [-0.05, 0.05, 0, 9.61], [6.2, 6.3, 0, 9.61]])
+  muros.push(bloco(x1, x2, 2.8, 3.45, z1, z2, matFaixa, telhado));
+// pilares salmão da varanda, sobre a mureta
+const matEsteio = fosco(0xd9946f);
+for (const [x, z] of [-2.17, 8.42].flatMap(x => [-2.22, 1.4, 5.0, 8.4, 11.78].map(z => [x, z]))
+    .concat([[1.4, -2.22], [5.1, -2.22], [1.4, 11.78], [5.1, 11.78]])) {
+  bloco(x - 0.09, x + 0.09, -0.04, 2.45, z - 0.09, z + 0.09, matEsteio, telhado);
+  obstaculos.push([x - 0.09, x + 0.09, z - 0.09, z + 0.09]);
+}
+bloco(-14, 24, -0.2, -0.13, -14, 30, fosco(0xc2a26e), telhado); // terreiro de areia
+
+// Forro (junto do telhado): gesso branco na casa, tijolo aparente nos banheiros
+const tijolos = document.createElement('canvas');
+tijolos.width = 128; tijolos.height = 64;
+const tg = tijolos.getContext('2d');
+tg.fillStyle = '#c9bfb0'; tg.fillRect(0, 0, 128, 64);
+tg.fillStyle = '#a9552f';
+for (const [x, y] of [[2, 2], [66, 2], [-30, 34], [34, 34], [98, 34]]) tg.fillRect(x, y, 60, 28);
+function forro(x1, x2, z1, z2, tijolo) {
+  const mat = new THREE.MeshBasicMaterial({ color: tijolo ? 0xffffff : 0xf6f5f1, side: THREE.DoubleSide });
+  if (tijolo) {
+    mat.map = new THREE.CanvasTexture(tijolos);
+    mat.map.colorSpace = THREE.SRGBColorSpace;
+    mat.map.wrapS = mat.map.wrapT = THREE.RepeatWrapping;
+    mat.map.repeat.set((x2 - x1) / 0.4, (z2 - z1) / 0.2);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), mat);
+  m.rotation.x = Math.PI / 2;
+  m.position.set((x1 + x2) / 2, 2.8, (z1 + z2) / 2);
+  telhado.add(m);
+  muros.push(m);
+}
+forro(0, 6.25, 0, 2.9);
+forro(2.01, 6.25, 2.9, 5.41);
+forro(0, 6.25, 5.41, 9.61);
+forro(0, 2.01, 2.9, 4.29, true);
+forro(0, 2.01, 4.29, 5.41, true);
+
+// Mureta em volta das abas, com as duas entradas rente à casa (fundos, perto do depósito, e frente)
+const matMureta = fosco(0xc9bfae);
+const BAIXA = 0.6, ALTA = 0.95;
+// h1 e h2 = altura no começo e no fim do trecho (ao longo de x)
+function mureta(x1, x2, z1, z2, h1 = BAIXA, h2 = h1) {
+  const m = bloco(x1, x2, -0.04, 1, z1, z2, matMureta);
+  const pos = m.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++)
+    if (pos.getY(i) > 0) pos.setY(i, (pos.getX(i) < 0 ? h1 : h2) - m.position.y);
+  obstaculos.push([x1, x2, z1, z2]);
+}
+for (const [z1, z2] of [[-2.3, -2.15], [11.71, 11.86]]) {
+  mureta(-2.25, 4.2, z1, z2);
+  mureta(4.2, 5.2, z1, z2, BAIXA, ALTA);
+  mureta(6.3, 7.3, z1, z2, ALTA, BAIXA);   // entrada entre x 5,2 e 6,3
+  mureta(7.3, 8.5, z1, z2);
+}
+mureta(-2.25, -2.1, -2.15, 11.71);
+mureta(8.35, 8.5, -2.15, 11.71);
+
+// Interior do forro (visto só quando o boneco sobe pelo buraco), conforme o vídeo
+const forroDentro = new THREE.Group();
+forroDentro.visible = false;
+casa.add(forroDentro);
+const chapado = (cor, extra) => new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide, ...extra });
+const matMadeira = fosco(0x7a4526), matPo = fosco(0xb9b2a6);
+for (const [x1, x2, z1, z2] of [[0, 6.25, 0, 9.61]]) bloco(x1, x2, 2.801, 2.815, z1, z2, matPo, forroDentro);
+function viga(a, b, esp, mat = matMadeira) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(esp, esp, A.distanceTo(B)), mat);
+  forroDentro.add(m);
+  m.position.copy(A).add(B).multiplyScalar(0.5);
+  m.lookAt(B.clone().add(casa.position));
+}
+// quatro águas por dentro: telha clara, caibros e ripas escuras
+const beiral = [[-0.35, 3.38, -0.35], [6.6, 3.38, -0.35], [6.6, 3.38, 9.96], [-0.35, 3.38, 9.96]];
+const cume = [[3.12, 4.68, 2.9], [3.13, 4.68, 2.9], [3.13, 4.68, 6.7], [3.12, 4.68, 6.7]];
+const matForroTelha = chapado(0xa98a66);
+beiral.forEach((a, i) => {
+  const j = (i + 1) % 4;
+  const [A, B, C, D] = [a, beiral[j], cume[j], cume[i]].map(v => new THREE.Vector3(...v));
+  const geo = new THREE.BufferGeometry().setFromPoints([A, B, C, A, C, D]);
+  forroDentro.add(new THREE.Mesh(geo, matForroTelha));
+  const abaixo = v => [v.x, v.y - 0.05, v.z];
+  const n = Math.ceil(A.distanceTo(B) / 0.55);
+  for (let k = 0; k <= n; k++) viga(abaixo(A.clone().lerp(B, k / n)), abaixo(D.clone().lerp(C, k / n)), 0.06);
+  for (let k = 0; k < 9; k++) viga(abaixo(A.clone().lerp(D, k / 9)), abaixo(B.clone().lerp(C, k / 9)), 0.035);
+});
+viga([3.12, 4.55, 2.9], [3.12, 4.55, 6.7], 0.14);
+for (const [x, z] of [[3.12, 3.0], [3.12, 6.6]]) viga([x, 2.8, z], [x, 4.55, z], 0.11);
+viga([0.1, 2.9, 3.4], [6.1, 2.9, 3.4], 0.1);
+// paredes de tijolo nas bordas
+function paredeTijolo(larg, x, z, giro) {
+  const tex = new THREE.CanvasTexture(tijolos);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(larg / 0.4, 0.66 / 0.2);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, 0.66), chapado(0x9a9088, { map: tex }));
+  m.position.set(x, 3.13, z);
+  m.rotation.y = giro;
+  forroDentro.add(m);
+}
+paredeTijolo(6.25, 3.12, 0.07, 0); paredeTijolo(6.25, 3.12, 9.54, 0);
+paredeTijolo(9.61, 0.07, 4.8, Math.PI / 2); paredeTijolo(9.61, 6.18, 4.8, Math.PI / 2);
+// buraco de acesso, cabos, cano e entulho
+bloco(2.18, 2.82, 2.815, 2.822, 2.24, 2.84, chapado(0x0d0a08), forroDentro);
+for (const [a, b] of [[[2.15, 2.84, 2.22], [2.85, 2.84, 2.22]], [[2.15, 2.84, 2.86], [2.85, 2.84, 2.86]], [[2.15, 2.84, 2.22], [2.15, 2.84, 2.86]], [[2.85, 2.84, 2.22], [2.85, 2.84, 2.86]]]) viga(a, b, 0.05);
+const cabo = (pontosCabo, cor, raio) => forroDentro.add(new THREE.Mesh(
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontosCabo.map(v => new THREE.Vector3(...v))), 40, raio, 6), chapado(cor)));
+cabo([[2.2, 4.3, 4.1], [2.22, 3.6, 4.12], [2.18, 2.95, 4.08], [2.35, 2.84, 4.25], [2.9, 2.84, 4.6]], 0xe9ecef, 0.012);
+cabo([[2.6, 2.84, 2.9], [2.3, 2.85, 3.6], [1.9, 2.84, 4.2], [1.7, 2.85, 5.4], [2.4, 2.84, 6.6]], 0x2f9e44, 0.014);
+cabo([[2.7, 2.84, 3.0], [3.4, 2.85, 3.9], [4.6, 2.84, 4.4], [5.9, 2.85, 4.2]], 0x2f9e44, 0.01);
+viga([0.3, 2.9, 5.9], [3.0, 2.9, 6.3], 0.12, fosco(0xa5673f));
+for (let i = 0; i < 45; i++) {
+  const x = 1 + (i * 1.73) % 3.4, z = 1.2 + (i * 2.31) % 6.5, t = 0.03 + (i % 5) * 0.018;
+  bloco(x, x + t * 2, 2.815, 2.815 + t, z, z + t, i % 7 ? matPo : fosco(0xe8d9a0), forroDentro);
+}
+// marca na caixa d'água e base de apoio
+const placa = document.createElement('canvas');
+placa.width = 256; placa.height = 64;
+const pg = placa.getContext('2d');
+pg.fillStyle = '#e9ecef'; pg.fillRect(0, 0, 256, 64);
+pg.fillStyle = '#0b3d78'; pg.font = 'bold 48px system-ui, sans-serif'; pg.textAlign = 'center'; pg.textBaseline = 'middle';
+pg.fillText('FORTLEV', 128, 34);
+const texPlaca = new THREE.CanvasTexture(placa);
+texPlaca.colorSpace = THREE.SRGBColorSpace;
+const rotuloCaixa = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.115), chapado(0xffffff, { map: texPlaca }));
+rotuloCaixa.position.set(1.465, 3.28, 4.85);
+rotuloCaixa.rotation.y = Math.PI / 2;
+forroDentro.add(rotuloCaixa);
+
+// Rótulos de texto
+function rotulo(texto, altura, fundo, cor = '#fff') {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  const fonte = 'bold 44px system-ui, sans-serif';
+  g.font = fonte;
+  c.width = Math.ceil(g.measureText(texto).width) + 32; c.height = 64;
+  g.font = fonte;
+  if (fundo) { g.fillStyle = fundo; g.beginPath(); g.roundRect(0, 0, c.width, 64, 14); g.fill(); }
+  g.fillStyle = cor; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(texto, c.width / 2, 34);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(altura * c.width / 64, altura, 1);
+  return s;
+}
+const nomes = [];
+for (const [t, x, z] of [['Quarto', 1.45, 1.9], ['Cozinha', 4.6, 2.05], ['Banheiro 1', 0.95, 3.95], ['Banheiro 2', 0.9, 4.55],
+                         ['Quarto', 1.4, 6.6], ['Sala', 4.5, 6.1], ['4 abas', 7.4, 2.3], ['Depósito', 1.6, -0.8]]) {
+  const s = rotulo(t, 0.28, null, '#343a40');
+  s.position.set(x, 0.05, z);
+  casa.add(s);
+  nomes.push(s);
+}
+
+// ===== Modelos das peças (frente voltada para +z, encostadas na parede em z = 0) =====
+const tinta = {
+  branco: fosco(0xf7f7f4), borda: fosco(0x8d9196), fundo: fosco(0xe4e4df), preto: fosco(0x17181a),
+  cinza: fosco(0x6f747a), vermelho: fosco(0xd6202f), cobre: fosco(0xc9762f), azulFio: fosco(0x1c5fbf),
+  porcelana: fosco(0xeeeae0), palha: fosco(0xb99563), fume: vidro(0x1b2430, 0.75),
+  luz: new THREE.MeshBasicMaterial({ color: 0xfff1b8 })
+};
+function caixa(g, l, a, e, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(l, a, e), mat);
+  m.position.set(x, y, z + e / 2);
+  g.add(m);
+  return m;
+}
+// cilindro deitado na parede (frente para +z)
+function disco(g, r, e, mat, x, y, z, lados = 16) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, e, lados), mat);
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z + e / 2);
+  g.add(m);
+}
+function fio(g, pts, mat, r = 0.003) {
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(...v))), 16, r, 5), mat));
+}
+function placa4x2(g) {
+  caixa(g, 0.082, 0.122, 0.004, tinta.borda);
+  caixa(g, 0.075, 0.115, 0.008, tinta.branco, 0, 0, 0.002);
+}
+// tomada padrão brasileiro (NBR 14136): rebaixo sextavado com três furos
+function encaixe(g, y, z) {
+  disco(g, 0.025, 0.002, tinta.borda, 0, y, z, 6);
+  disco(g, 0.022, 0.003, tinta.fundo, 0, y, z, 6);
+  for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032, 0.004, tinta.preto, x, y + dy, z, 10);
+}
+const MODELOS = {
+  tomada(p) {
+    const g = new THREE.Group(), n = p.modulos || 1;
+    const alturas = n === 1 ? [0] : [0.027, -0.027];
+    if (p.semEspelho) {
+      // caixa aberta, sem a tampa: miolo aparente e fios soltos
+      caixa(g, 0.075, 0.115, 0.003, tinta.preto);
+      alturas.forEach(y => { caixa(g, 0.045, 0.048, 0.012, tinta.porcelana, 0, y, 0.003); encaixe(g, y, 0.015); });
+      fio(g, [[-0.03, -0.05, 0.004], [-0.045, -0.02, 0.025], [-0.022, 0.01, 0.012]], tinta.azulFio);
+      fio(g, [[0.03, -0.052, 0.004], [0.044, -0.03, 0.03], [0.022, -0.008, 0.012]], tinta.vermelho);
+    } else {
+      placa4x2(g);
+      alturas.forEach(y => encaixe(g, y, 0.01));
+    }
+    return g;
+  },
+  interruptor(p) {
+    const g = new THREE.Group(), n = p.modulos || 1;
+    placa4x2(g);
+    if (n === 1) {
+      caixa(g, 0.033, 0.055, 0.002, tinta.borda, 0, 0, 0.01);
+      caixa(g, 0.028, 0.05, 0.007, tinta.branco, 0, 0, 0.01).rotation.x = 0.14;
+      caixa(g, 0.004, 0.009, 0.001, tinta.cinza, 0, 0.015, 0.02);
+    } else {
+      // duas teclas deitadas, uma em cima da outra
+      for (const y of [0.018, -0.018]) {
+        caixa(g, 0.055, 0.031, 0.002, tinta.borda, 0, y, 0.01);
+        caixa(g, 0.05, 0.027, 0.007, tinta.branco, 0, y, 0.01).rotation.y = 0.12;
+        caixa(g, 0.009, 0.004, 0.001, tinta.cinza, -0.015, y, 0.02);
+      }
+    }
+    return g;
+  },
+  quadro(p) {
+    const g = new THREE.Group();
+    if (p.avulso) {
+      // disjuntor solto em caixa aberta
+      caixa(g, 0.11, 0.14, 0.012, tinta.preto);
+      caixa(g, 0.045, 0.095, 0.045, tinta.branco, 0, 0, 0.012);
+      caixa(g, 0.022, 0.032, 0.012, tinta.preto, 0, 0.002, 0.057);
+      caixa(g, 0.014, 0.012, 0.012, tinta.cinza, 0, 0.012, 0.066);
+      fio(g, [[0, 0.047, 0.035], [0.02, 0.085, 0.03], [0.04, 0.095, 0.004]], tinta.vermelho, 0.004);
+      fio(g, [[0, -0.047, 0.035], [-0.02, -0.085, 0.03], [-0.04, -0.095, 0.004]], tinta.preto, 0.004);
+    } else {
+      // quadro de sobrepor branco com duas tampas fumê, como na cozinha
+      caixa(g, 0.27, 0.32, 0.07, tinta.branco);
+      for (const y of [0.072, -0.072]) {
+        for (let i = 0; i < 6; i++) {
+          caixa(g, 0.032, 0.07, 0.006, tinta.porcelana, -0.09 + i * 0.036, y, 0.07);
+          caixa(g, 0.012, 0.022, 0.006, tinta.preto, -0.09 + i * 0.036, y, 0.076);
+        }
+        caixa(g, 0.232, 0.096, 0.004, tinta.fume, 0, y, 0.084);
+      }
+    }
+    return g;
+  },
+  bomba() {
+    // chave da bomba: caixinha cinza com botão vermelho e cabo até o quadro
+    const g = new THREE.Group();
+    caixa(g, 0.1, 0.17, 0.06, tinta.cinza);
+    caixa(g, 0.082, 0.15, 0.004, tinta.borda, 0, 0, 0.06);
+    caixa(g, 0.022, 0.034, 0.01, tinta.vermelho, -0.018, -0.03, 0.064);
+    caixa(g, 0.022, 0.034, 0.008, tinta.preto, 0.018, -0.03, 0.064);
+    fio(g, [[0, -0.085, 0.02], [0.02, -0.19, 0.015], [0.1, -0.2, 0.015]], tinta.preto, 0.006);
+    return g;
+  },
+  buraco() {
+    const g = new THREE.Group();
+    caixa(g, 0.08, 0.12, 0.002, tinta.borda);
+    caixa(g, 0.068, 0.104, 0.004, tinta.preto);
+    fio(g, [[-0.01, 0.01, 0.004], [-0.015, -0.01, 0.04], [0.01, -0.03, 0.03]], tinta.azulFio);
+    fio(g, [[0.012, 0.02, 0.004], [0.025, 0.02, 0.035], [0.02, -0.015, 0.045]], tinta.cobre);
+    return g;
+  },
+  lampada(p) {
+    // origem no centro da lâmpada; o teto fica logo acima
+    const g = new THREE.Group();
+    const cil = (r1, r2, h, mat, y) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, 18), mat);
+      m.position.y = y;
+      g.add(m);
+    };
+    if (p.semBocal) {
+      fio(g, [[-0.008, 0.1, 0], [-0.02, 0, 0], [-0.035, -0.07, 0.005]], tinta.preto, 0.005);
+      fio(g, [[0.008, 0.1, 0], [0.022, 0.01, 0], [0.038, -0.055, -0.005]], tinta.vermelho, 0.005);
+      fio(g, [[-0.035, -0.07, 0.005], [-0.042, -0.095, 0.006]], tinta.cobre, 0.004);
+      fio(g, [[0.038, -0.055, -0.005], [0.046, -0.08, -0.006]], tinta.cobre, 0.004);
+      return g;
+    }
+    if (p.pendente) return pendenteDePalha(g);
+    cil(0.05, 0.05, 0.02, tinta.porcelana, 0.09);
+    cil(0.03, 0.036, 0.055, tinta.porcelana, 0.052);
+    cil(0.024, 0.045, 0.045, tinta.branco, 0.003);
+    const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.052, 18, 12), tinta.luz);
+    bulbo.position.y = -0.045;
+    g.add(bulbo);
+    return g;
+  }
+};
+// luminária da cozinha e da sala: argolas de cipó penduradas e uma bola de palha trançada
+const palhas = [0xb99563, 0xcfae78, 0x9c7a48].map(c => fosco(c));
+function pendenteDePalha(g) {
+  // origem a 10 cm abaixo do teto
+  [0.068, 0.025, -0.018, -0.061, -0.1].forEach((y, i) => {
+    const argola = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 18), palhas[i % 3]);
+    argola.position.y = y;
+    argola.rotation.y = i % 2 ? Math.PI / 2 : 0.2;
+    g.add(argola);
+  });
+  const centro = -0.27, raio = 0.16;
+  let semente = 7;
+  const sorte = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 34; i++) {
+    // cada tira dá uma volta na bola num ângulo diferente, um pouco torta
+    const eixo = new THREE.Vector3(sorte() - 0.5, sorte() - 0.5, sorte() - 0.5).normalize();
+    const u = new THREE.Vector3(1, 0, 0).cross(eixo).normalize(), v = eixo.clone().cross(u);
+    const desvio = (sorte() - 0.5) * 1.3;
+    const volta = [];
+    for (let k = 0; k < 10; k++) {
+      const t = k / 10 * Math.PI * 2;
+      volta.push(u.clone().multiplyScalar(Math.cos(t)).addScaledVector(v, Math.sin(t))
+        .addScaledVector(eixo, desvio + (sorte() - 0.5) * 0.3).setLength(raio * (0.95 + sorte() * 0.1))
+        .add(new THREE.Vector3(0, centro, 0)));
+    }
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(volta, true), 40, 0.0035, 4, true), palhas[i % 3]));
+  }
+  // fio, bocal preto e bulbo dentro da bola
+  fio(g, [[0, 0.1, 0], [0.012, 0.02, 0.008], [0, -0.17, 0]], tinta.preto, 0.0025);
+  const bocal = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.05, 14), tinta.preto);
+  bocal.position.y = -0.19;
+  const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 10), tinta.luz);
+  bulbo.position.y = -0.24;
+  g.add(bocal, bulbo);
+  return g;
+}
+// parede mais próxima de um ponto: devolve o lugar na face dela e para que lado a peça olha
+function naParede(p) {
+  let melhor;
+  for (const [x1, x2, z1, z2] of obstaculos) {
+    const x = Math.max(x1, Math.min(p.x, x2)), z = Math.max(z1, Math.min(p.z, z2));
+    const d = Math.hypot(p.x - x, p.z - z);
+    if (d > 0 && (!melhor || d < melhor.d)) melhor = { x, z, d };
+  }
+  const nx = (p.x - melhor.x) / melhor.d, nz = (p.z - melhor.z) / melhor.d;
+  return { dx: melhor.x + nx * 0.012 - p.x, dz: melhor.z + nz * 0.012 - p.z, giro: Math.atan2(nx, nz) };
+}
+// tamanho na vista 3D e no passeio (um pouco maior que o real, para enxergar e tocar)
+const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], quadro: [1.2, 1], lampada: [1.9, 1.3] };
+
+// Pontos elétricos
+const objetos = pontos.map(p => {
+  const tipo = TIPOS[p.tipo];
+  const cor = p.semBocal ? SEM_BOCAL : tipo.cor;
+  const g = new THREE.Group();
+  g.position.set(p.x, p.y, p.z);
+  g.userData = p;
+  const mat = new THREE.MeshBasicMaterial({ color: cor, wireframe: !!p.semBocal });
+  if (p.tipo === 'lampada') {
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, p.semBocal ? 8 : 16, p.semBocal ? 6 : 12), mat));
+    // fio vertical até o chão, para localizar a lâmpada em 3D
+    const linha = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, -p.y, 0)]),
+      new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.35 }));
+    g.add(linha);
+  } else if (p.tipo === 'caixa') {
+    mat.transparent = true; mat.opacity = 0.4; mat.depthWrite = false;
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.42, 0.75, 24), mat);
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), new THREE.LineBasicMaterial({ color: 0x0b3d78 })));
+    g.add(m);
+  } else {
+    const t = p.tipo === 'alcapao' ? [0.6, 0.02, 0.55] : p.tipo === 'ar' ? [0.22, 0.3, 0.85] : p.tipo === 'quadro' ? [0.2, 0.34, 0.16] : [0.16, 0.16, 0.16];
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...t), mat);
+    m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: p.tipo === 'ar' ? 0x343a40 : 0xffffff })));
+    g.add(m);
+  }
+  if (p.semBocal) {
+    const caixa = new THREE.BoxGeometry(0.48, 0.48, 0.48);
+    const tracejado = new THREE.LineSegments(new THREE.EdgesGeometry(caixa),
+      new THREE.LineDashedMaterial({ color: SEM_BOCAL, dashSize: 0.08, gapSize: 0.05 }));
+    tracejado.computeLineDistances();
+    const s = rotulo('SÓ FIO', 0.28, '#ff6a00');
+    s.position.y = 0.45;
+    g.userData.etiqueta = { s, em3d: [0, 0.45, 0], em2d: [0, 0.45, -0.42] };
+    g.add(tracejado, s);
+  }
+  if (MODELOS[p.tipo]) {
+    const modelo = MODELOS[p.tipo](p);
+    if (p.tipo !== 'lampada') {
+      const w = naParede(p);
+      modelo.position.set(w.dx, 0, w.dz);
+      modelo.rotation.y = w.giro;
+    }
+    g.userData.marcador = g.children[0];
+    g.userData.modelo = modelo;
+    g.add(modelo);
+  }
+  if (p.tipo === 'lampada') g.userData.linha = g.children[1];
+  casa.add(g);
+  return g;
+});
+
+// Câmeras: perspectiva (3D) e ortográfica (planta 2D)
+const cam3d = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+const cam2d = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+cam2d.position.set(0, 30, 0);
+cam2d.up.set(0, 0, -1);
+const orb3d = new OrbitControls(cam3d, renderer.domElement);
+orb3d.maxPolarAngle = Math.PI / 2 - 0.05;
+const orb2d = new OrbitControls(cam2d, renderer.domElement);
+orb2d.enableRotate = false;
+orb2d.screenSpacePanning = true;
+orb2d.mouseButtons.LEFT = THREE.MOUSE.PAN;
+orb2d.touches.ONE = THREE.TOUCH.PAN;
+const camPe = new THREE.PerspectiveCamera(70, 1, 0.05, 100);
+camPe.rotation.order = 'YXZ';
+let modo = '3d';
+const camera = () => modo === '2d' ? cam2d : modo === 'andar' ? camPe : cam3d;
+const desenhar = () => { if (modo === 'andar') colocarCamera(); renderer.render(cena, camera()); };
+orb3d.addEventListener('change', () => { fecharCard(); desenhar(); });
+orb2d.addEventListener('change', () => { fecharCard(); desenhar(); });
+
+function enquadrar() {
+  const w = innerWidth, h = innerHeight, asp = w / h;
+  renderer.setSize(w, h);
+  cam3d.aspect = asp; cam3d.updateProjectionMatrix();
+  camPe.aspect = asp; camPe.fov = asp < 1 ? 85 : 70; camPe.updateProjectionMatrix();
+  const dist = 20 * Math.max(1, 0.73 / asp);
+  orb3d.target.set(0, 0, 0);
+  cam3d.position.set(0, dist * 0.78, dist * 0.63);
+  orb3d.update();
+  // reserva espaço para os botões no topo e a legenda embaixo
+  const topo = document.getElementById('barra').offsetHeight;
+  const base = w <= 600 ? document.getElementById('legenda').offsetHeight + 8 : 0;
+  const escala = Math.max(11.2 / w, 14.6 / Math.max(h - topo - base, 100));
+  const meioL = w * escala / 2, meioA = h * escala / 2, desce = (topo - base) * escala / 2;
+  Object.assign(cam2d, { left: -meioL, right: meioL, top: meioA + desce, bottom: -meioA + desce, zoom: 1 });
+  cam2d.updateProjectionMatrix();
+  cam2d.position.set(0, 30, 0);
+  orb2d.target.set(0, 0, 0);
+  orb2d.update();
+  desenhar();
+}
+
+function posicionar() {
+  for (const g of objetos) {
+    const p = g.userData, d = modo === '2d' && p.d2 || [0, 0];
+    g.position.set(p.x + d[0], p.y, p.z + d[1]);
+    if (p.modelo) {
+      p.modelo.visible = modo !== '2d';
+      p.marcador.visible = modo === '2d';
+      p.modelo.scale.setScalar(p.pendente ? 1 : ESCALA[p.tipo][modo === 'andar' ? 1 : 0]);
+    }
+    const e = p.etiqueta;
+    if (e) e.s.position.set(...(modo === '2d' ? e.em2d : e.em3d));
+  }
+}
+function mudarModo(novo) {
+  modo = novo;
+  const andando = modo === 'andar';
+  orb2d.enabled = modo === '2d'; orb3d.enabled = modo === '3d';
+  document.getElementById('camera').textContent = modo === '3d' ? 'Vista Superior 2D' : 'Vista 3D';
+  document.getElementById('andar').classList.toggle('ativo', andando);
+  document.body.classList.toggle('andando', andando);
+  // andando: paredes quase sólidas, sem rótulos atravessando e sem as linhas-guia das lâmpadas
+  matParede.opacity = andando ? 1 : 0.22;
+  matParede.depthWrite = andando;
+  for (const m of matRevest) { m.opacity = andando ? 1 : 0.45; m.depthWrite = andando; }
+  matParede.color.set(andando ? 0xe6e1d6 : 0x6c757d);
+  for (const g of objetos) if (g.userData.linha) g.userData.linha.visible = !andando;
+  atualizarTelhado();
+  teclas.clear();
+  noForro = false; forroDentro.visible = false;
+  const caixaMat = objetos.find(g => g.userData.tipo === 'caixa').children[0].material;
+  caixaMat.opacity = 0.4; caixaMat.depthWrite = false;
+  botaoSubir.hidden = true;
+  posicionar(); fecharCard();
+  if (andando) { // começa no quintal, vendo a quina da casa; em tela em pé recua para caber mais
+    const recuo = innerWidth < innerHeight ? 5 : 0;
+    eu.x = 10.2 + 0.585 * recuo; eu.z = 16.1 + 0.81 * recuo; eu.giro = 0.625; eu.olhar = -0.05; antes = performance.now(); requestAnimationFrame(passo); }
+  desenhar();
+}
+// O telhado aparece sempre no passeio; nas outras vistas, só com o botão ligado
+let comTelhado = false;
+function atualizarTelhado() {
+  const v = modo === 'andar' || comTelhado;
+  telhado.visible = v;
+  cena.background.set(v ? 0xbcd9f2 : 0xe9ecef);
+  for (const s of nomes) s.visible = !v;
+  for (const g of objetos) g.traverse(o => { if (o.isSprite) o.material.depthTest = v; });
+}
+document.getElementById('telha').onclick = e => {
+  comTelhado = !comTelhado;
+  e.currentTarget.classList.toggle('ativo', comTelhado);
+  atualizarTelhado(); fecharCard(); desenhar();
+};
+document.getElementById('camera').onclick = () => mudarModo(modo === '3d' ? '2d' : '3d');
+document.getElementById('andar').onclick = () => mudarModo(modo === 'andar' ? '3d' : 'andar');
+
+// Boneco: posição (metros, mesmas coordenadas dos pontos) e direção do olhar
+const eu = { x: 10.2, z: 16.1, giro: 0.625, olhar: -0.05 };
+const teclas = new Set();
+let antes = 0, noForro = false;
+const BURACO = { x: 2.5, z: 2.54 };
+const botaoSubir = document.getElementById('subir');
+function mostrarBotaoForro() {
+  const perto = eu.x < 2.9 && eu.z < 2.88 && eu.x > 0 && eu.z > 0 && Math.hypot(eu.x - BURACO.x, eu.z - BURACO.z) < 1.6;
+  botaoSubir.hidden = !(modo === 'andar' && (noForro || perto));
+  botaoSubir.textContent = noForro ? '⬇ Descer do forro' : '⬆ Subir no forro';
+}
+function irAoForro(subir) {
+  if (modo !== 'andar') mudarModo('andar');
+  noForro = subir;
+  teclas.clear();
+  Object.assign(eu, subir ? { x: 2.5, z: 2.0, giro: 2.66, olhar: -0.12 } : { x: 1.4, z: 1.4, giro: -2.35, olhar: 0.3 });
+  forroDentro.visible = subir;
+  const caixa = objetos.find(g => g.userData.tipo === 'caixa').children[0].material;
+  caixa.opacity = subir ? 1 : 0.4; caixa.depthWrite = subir;
+  mostrarBotaoForro(); fecharCard(); desenhar();
+}
+botaoSubir.onclick = () => irAoForro(!noForro);
+const RAIO = 0.22;
+const livre = (x, z) => noForro
+  ? x > 0.9 && x < 5.35 && z > 0.9 && z < 8.7 && Math.hypot(x - 1.0, z - 4.85) > 0.65
+  : x > -10 && x < 18 && z > -10 && z < 24 &&
+  !obstaculos.some(([x1, x2, z1, z2]) => Math.hypot(x - Math.max(x1, Math.min(x, x2)), z - Math.max(z1, Math.min(z, z2))) < RAIO);
+function colocarCamera() {
+  camPe.position.set(eu.x, noForro ? 3.55 : 1.6, eu.z).add(casa.position);
+  camPe.rotation.set(eu.olhar, eu.giro, 0);
+}
+function passo(agora) {
+  if (modo !== 'andar') return;
+  const dt = Math.min((agora - antes) / 1000, 0.05);
+  antes = agora;
+  const f = teclas.has('frente') - teclas.has('tras'), l = teclas.has('direita') - teclas.has('esquerda');
+  if (f || l) {
+    const v = 1.8 * dt / Math.hypot(f, l), sen = Math.sin(eu.giro), cos = Math.cos(eu.giro);
+    const nx = eu.x + (-sen * f + cos * l) * v, nz = eu.z + (-cos * f - sen * l) * v;
+    // testa cada eixo separado para deslizar ao longo da parede
+    if (livre(nx, eu.z)) eu.x = nx;
+    if (livre(eu.x, nz)) eu.z = nz;
+    fecharCard(); desenhar();
+  }
+  mostrarBotaoForro();
+  requestAnimationFrame(passo);
+}
+document.querySelectorAll('[data-ir]').forEach(b => {
+  b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); teclas.add(b.dataset.ir); });
+  for (const fim of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(fim, () => teclas.delete(b.dataset.ir));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+const TECLAS = { ArrowUp: 'frente', KeyW: 'frente', ArrowDown: 'tras', KeyS: 'tras', ArrowLeft: 'esquerda', KeyA: 'esquerda', ArrowRight: 'direita', KeyD: 'direita' };
+addEventListener('keydown', e => { if (modo === 'andar' && TECLAS[e.code]) { e.preventDefault(); teclas.add(TECLAS[e.code]); } });
+addEventListener('keyup', e => teclas.delete(TECLAS[e.code]));
+addEventListener('blur', () => teclas.clear());
+
+document.querySelectorAll('[data-filtro]').forEach(b => b.onclick = () => {
+  document.querySelectorAll('[data-filtro]').forEach(o => o.classList.toggle('ativo', o === b));
+  const f = b.dataset.filtro;
+  for (const g of objetos) g.visible = f === 'todos' || TIPOS[g.userData.tipo].filtro === f;
+  fecharCard(); desenhar();
+});
+
+// Card
+const card = document.getElementById('card');
+function fecharCard() { card.hidden = true; }
+function obsDe(p) {
+  if (p.semBocal) return '2 lâmpadas sem bocal (só o fio): L14 e L15.';
+  return p.obs || '—';
+}
+function abrirCard(lista, x, y) {
+  card.innerHTML = '<button id="fechar" aria-label="Fechar">✕</button>' + lista.map(p => `
+    <section style="border-color:#${TIPOS[p.tipo].cor.toString(16).padStart(6, '0')}">
+      <h3>${p.id} · ${TIPOS[p.tipo].nome}</h3>
+      <p><b>Cômodo:</b> ${p.comodo}</p>
+      ${p.tipo === 'tomada' || p.tipo === 'interruptor' ? `<p><b>Na mesma placa:</b> ${p.modulos || 1} ${(p.modulos || 1) > 1 ? p.tipo + (p.tipo === 'tomada' ? 's' : 'es') : p.tipo}</p>` : ''}
+      <p><b>${p.tipo === 'caixa' || p.tipo === 'alcapao' ? 'Altura' : 'Altura sugerida'}:</b> ${p.y.toFixed(2).replace('.', ',')} m</p>
+      <p><b>Observação:</b> ${obsDe(p)}</p>
+    </section>`).join('') + (lista.some(p => p.tipo === 'alcapao') && !noForro ? '<button class="acao" id="irForro">⬆ Subir no forro</button>' : '');
+  card.hidden = false;
+  card.style.left = Math.max(8, Math.min(x + 14, innerWidth - card.offsetWidth - 8)) + 'px';
+  card.style.top = Math.max(60, Math.min(y + 14, innerHeight - card.offsetHeight - 8)) + 'px';
+  document.getElementById('fechar').onclick = fecharCard;
+  const ir = document.getElementById('irForro');
+  if (ir) ir.onclick = () => irAoForro(true);
+}
+
+// Toque/clique: Raycaster; se errar por pouco (dedo), pega o ponto mais próximo na tela
+const raio = new THREE.Raycaster();
+const dedos = new Set();
+let inicio = null, olhando = null;
+function selecionar(x, y) {
+  cena.updateMatrixWorld();
+  const tapado = g => {
+    if (modo === '2d' || !telhado.visible) return false;
+    const cam = camera(), d = g.getWorldPosition(new THREE.Vector3()).sub(cam.position);
+    const r = new THREE.Raycaster(cam.position, d.clone().normalize(), 0, d.length() - 0.15);
+    return r.intersectObjects(muros, false).length > 0 || d.dot(cam.getWorldDirection(new THREE.Vector3())) < 0;
+  };
+  const visiveis = objetos.filter(g => g.visible && !tapado(g));
+  const malhas = visiveis.map(g => g.userData.modelo?.visible ? g.userData.modelo : g.children[0]);
+  raio.params.Line.threshold = 0.01;
+  const dono = o => { while (!o.userData.tipo) o = o.parent; return o; };
+  raio.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera());
+  const hits = raio.intersectObjects(malhas, true);
+  const hit = hits.find(h => dono(h.object).userData.tipo !== 'caixa') || hits[0];
+  const naTela = g => {
+    const v = g.getWorldPosition(new THREE.Vector3()).project(camera());
+    return new THREE.Vector2((v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight);
+  };
+  const toque = new THREE.Vector2(x, y);
+  let alvo = hit && dono(hit.object);
+  if (!alvo) {
+    const perto = visiveis.map(g => [g, naTela(g).distanceTo(toque)]).sort((a, b) => a[1] - b[1])[0];
+    if (perto && perto[1] < 24) alvo = perto[0];
+  }
+  if (!alvo) return fecharCard();
+  // pontos sobrepostos na tela aparecem juntos no mesmo card
+  const centro = naTela(alvo);
+  const juntos = visiveis.filter(g => g !== alvo && naTela(g).distanceTo(centro) < 9);
+  abrirCard([alvo, ...juntos].map(g => g.userData), x, y);
+}
+const tela = renderer.domElement;
+tela.addEventListener('pointerdown', e => {
+  dedos.add(e.pointerId);
+  if (modo === 'andar' && !olhando) { olhando = { id: e.pointerId, x: e.clientX, y: e.clientY }; tela.setPointerCapture(e.pointerId); }
+  inicio = dedos.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+});
+tela.addEventListener('pointermove', e => {
+  if (modo !== 'andar' || olhando?.id !== e.pointerId) return;
+  eu.giro += (e.clientX - olhando.x) * 0.005;
+  eu.olhar = Math.max(-1.2, Math.min(1.2, eu.olhar + (e.clientY - olhando.y) * 0.005));
+  olhando.x = e.clientX; olhando.y = e.clientY;
+  fecharCard(); desenhar();
+});
+tela.addEventListener('pointerup', e => {
+  dedos.delete(e.pointerId);
+  if (olhando?.id === e.pointerId) olhando = null;
+  if (inicio && Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 8) selecionar(e.clientX, e.clientY);
+  inicio = null;
+});
+tela.addEventListener('pointercancel', e => { dedos.delete(e.pointerId); inicio = null; olhando = null; });
+
+// Legenda com contagem automática
+const conta = f => pontos.filter(f).length;
+document.getElementById('legenda').innerHTML =
+  Object.entries(TIPOS).map(([k, t]) =>
+    `<div><i style="background:#${t.cor.toString(16).padStart(6, '0')}"></i>${t.nome}: ${conta(p => p.tipo === k)}</div>`).join('') +
+  `<div><i style="background:#ff6a00"></i>Só fio, sem bocal: ${conta(p => p.semBocal)}</div>`;
+
+orb2d.enabled = false;
+telhado.visible = false;
+addEventListener('resize', () => { fecharCard(); enquadrar(); });
+enquadrar();
+mudarModo('andar'); // modo inicial
+for (const evento of ['selectstart', 'contextmenu', 'dragstart', 'dblclick'])
+  document.addEventListener(evento, e => e.preventDefault());
+// o iOS ainda seleciona ao segurar o dedo entre as setas
+for (const id of ['setas', 'ajuda', 'legenda'])
+  document.getElementById(id).addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+</script>
+</body>
+</html>
