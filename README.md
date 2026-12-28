@@ -23,8 +23,8 @@ Tudo está em `maquete-eletrica.html`. Os pontos elétricos ficam na lista JSON
 indica duas tomadas ou duas teclas na mesma placa.
 
 Os conduítes já confirmados ficam na lista `conduites`, logo abaixo, um por
-linha: `{"de":"T10","para":"T3"}`. Ao tocar em um dos pontos, o caminho aparece
-em destaque, com um botão para ir até a outra ponta.
+linha: `{"de":"T10","para":"T3"}`. Com `"para":"forro"`, o conduíte sobe até o forro. Com `"cano":true`, é um cano de água e o `via` é o caminho. Ao tocar em um dos pontos, o caminho aparece
+em amarelo, as paredes por onde passa ficam meio transparentes, com um botão para ir até a outra ponta.
 
 Para testar no computador:
 

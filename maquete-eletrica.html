@@ -131,6 +131,7 @@
  {"id":"AC1","tipo":"ar","comodo":"Quarto superior esquerdo","x":0.17,"y":2.4,"z":1.95,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
 
  {"id":"AC2","tipo":"ar","comodo":"Quarto inferior esquerdo","x":0.17,"y":2.4,"z":8.2,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
+ {"id":"A1","tipo":"torneira","comodo":"Área externa (murinho, em frente ao canto da casa)","x":0,"y":0.42,"z":11.86,"obs":"Torneira preta simples, virada para fora da casa"},
  {"id":"Q1","tipo":"quadro","comodo":"Cozinha","x":4.24,"y":1.35,"z":0.10,"obs":"Entre o interruptor da bomba e o interruptor"},
  {"id":"I1","tipo":"interruptor","comodo":"Cozinha","x":4.46,"y":1.35,"z":0.1,"obs":"Caixa aberta, sem o interruptor, entre o quadro e a janela","semEspelho":true},
  {"id":"Q2","tipo":"quadro","comodo":"Sala","x":3.49,"y":1.45,"z":9.51,"horizontal":true,"obs":"Quadro de disjuntores branco, horizontal"},
@@ -139,13 +140,22 @@
 </script>
 
 <!-- CONDUÍTES já confirmados: uma ligação por linha, com o código dos dois pontos.
+  "para":"forro" = sobe reto pela parede até o forro (lá em cima ainda não mapeado)
+  "cano":true = cano de água; o caminho é o "via", a partir do ponto
   "via" é opcional e desenha o caminho: [[x, y, z], ...]  (ex.: subindo ao forro) -->
 <script type="application/json" id="conduites">
 [
  {"de":"T10","para":"T3"},
+ {"de":"T10","para":"forro"},
+ {"de":"T3","para":"forro"},
  {"de":"T11","para":"T15"},
  {"de":"T15","para":"T13","via":[[2.93,0.3,9.53]]},
- {"de":"T13","para":"T14","via":[[4.37,0.45,9.53]]}
+ {"de":"T13","para":"T14","via":[[4.37,0.45,9.53]]},
+ {"de":"T14","para":"forro"},
+ {"de":"T12","para":"forro"},
+ {"de":"T12","para":"C2"},
+ {"de":"C2","para":"forro"},
+ {"de":"A1","cano":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
 ]
 </script>
 
@@ -163,7 +173,8 @@ const TIPOS = {
   fios:        { nome: 'Fios soltos no forro', cor: 0x12b886, filtro: 'acesso' },
   alcapao:     { nome: 'Acesso ao forro', cor: 0x2b2118, filtro: 'acesso' },
   caixa:       { nome: "Caixa d'água", cor: 0x1f6fd1, filtro: 'acesso' },
-  bomba:       { nome: "Interruptor da bomba d'água", cor: 0x00c21f, filtro: 'comando' }
+  bomba:       { nome: "Interruptor da bomba d'água", cor: 0x00c21f, filtro: 'comando' },
+  torneira:    { nome: 'Torneira', cor: 0x222222, filtro: 'agua' }
 };
 const SEM_BOCAL = 0xff6a00;
 const pontos = JSON.parse(document.getElementById('pontos').textContent);
@@ -218,7 +229,8 @@ const matParede = vidro(0x6c757d, 0.22), matTopo = new THREE.LineBasicMaterial({
 const matPorta = vidro(0x8a5a2b, 0.45), matJanela = vidro(0x4dabf7, 0.45), matBatente = fosco(0x8a5a2b);
 
 const muros = [], obstaculos = [];
-for (const [eixo, pos, ini, fim, aberturas, alto = 2.8] of PAREDES) {
+for (const linha of PAREDES) {
+  const [eixo, pos, ini, fim, aberturas, alto = 2.8] = linha;
   const trecho = (a, b, y1, y2, mat, esp = 0.05) =>
     eixo === 'x' ? bloco(a, b, y1, y2, pos - esp, pos + esp, mat) : bloco(pos - esp, pos + esp, y1, y2, a, b, mat);
   const parede = (a, b, y1, y2) => {
@@ -230,6 +242,7 @@ for (const [eixo, pos, ini, fim, aberturas, alto = 2.8] of PAREDES) {
         if (pos.getY(i) > 0) pos.setY(i, 3.14 + 0.32 * (m.position.z + pos.getZ(i)) - m.position.y);
     }
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), matTopo));
+    m.userData.parede = linha;
     muros.push(m);
     // vergas (acima de portas) não bloqueiam quem passa por baixo
     if (y1 === 0) obstaculos.push(eixo === 'x' ? [a, b, pos - 0.05, pos + 0.05] : [pos - 0.05, pos + 0.05, a, b]);
@@ -556,6 +569,15 @@ function tomadaDeitada(g, y) {
   for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032, 0.002, tinta.preto, x, y + dy + 0.001, 0.015, 10);
 }
 const MODELOS = {
+  torneira() {
+    // torneira preta simples; origem na face da mureta, bico para +z
+    const g = new THREE.Group();
+    fio(g, [[0, 0, 0], [0, 0, 0.012]], tinta.preto, 0.026);
+    fio(g, [[0, 0, 0], [0, 0, 0.07], [0, -0.01, 0.095], [0, -0.045, 0.1]], tinta.preto, 0.013);
+    fio(g, [[0, 0, 0.055], [0, 0.038, 0.055]], tinta.preto, 0.008);
+    caixa(g, 0.06, 0.012, 0.016, tinta.preto, 0, 0.042, 0.047);
+    return g;
+  },
   tomada(p) {
     const g = new THREE.Group(), n = p.modulos || 1;
     if (p.naPlaca) {
@@ -728,7 +750,7 @@ function naParede(p) {
   return { dx: melhor.x + nx * 0.012 - p.x, dz: melhor.z + nz * 0.012 - p.z, giro: Math.atan2(nx, nz) };
 }
 // tamanho na vista 3D e no passeio (um pouco maior que o real, para enxergar e tocar)
-const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], quadro: [1.2, 1], lampada: [1.9, 1.3] };
+const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], torneira: [1.6, 1.2], quadro: [1.2, 1], lampada: [1.9, 1.3] };
 
 // Pontos elétricos
 const objetos = pontos.map(p => {
@@ -768,7 +790,7 @@ const objetos = pontos.map(p => {
   }
   if (MODELOS[p.tipo]) {
     const modelo = MODELOS[p.tipo](p);
-    if (p.tipo !== 'lampada') {
+    if (p.tipo !== 'lampada' && p.tipo !== 'torneira') {
       const w = naParede(p);
       modelo.position.set(w.dx, 0, w.dz);
       modelo.rotation.y = w.giro;
@@ -850,6 +872,7 @@ function mudarModo(novo) {
   matParede.depthWrite = andando;
   for (const m of matRevest) { m.opacity = andando ? 1 : 0.45; m.depthWrite = andando; }
   matParede.color.set(andando ? 0xe6e1d6 : 0x6c757d);
+  queueMicrotask(transparenciaParedes); // mantém a parede transparente se houver conduíte aceso
   for (const g of objetos) if (g.userData.linha) g.userData.linha.visible = !andando;
   atualizarTelhado();
   teclas.clear();
@@ -995,32 +1018,101 @@ document.querySelectorAll('[data-filtro]').forEach(b => b.onclick = () => {
 // Conduítes: ao tocar num ponto, o caminho até a outra ponta aparece por cima das paredes
 const destaque = new THREE.Group();
 casa.add(destaque);
-const matConduite = new THREE.MeshBasicMaterial({ color: 0xff2d95, depthTest: false, transparent: true });
+// eletroduto corrugado amarelo, como o da obra
+const matConduite = new THREE.MeshLambertMaterial({ color: 0xffc814, emissive: 0x6e4a00, vertexColors: true, transparent: true });
+// limpa a profundidade antes dos conduítes: aparecem através de tudo e os gomos se sobrepõem certo
+const limpaFundo = new THREE.Mesh(new THREE.BoxGeometry(0.001, 0.001, 0.001), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, transparent: true }));
+limpaFundo.renderOrder = 9;
+limpaFundo.frustumCulled = false;
+// sem religar a escrita de profundidade, a limpeza é ignorada quando o último desenho foi uma parede transparente
+limpaFundo.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
+const matCano = new THREE.MeshLambertMaterial({ color: 0x9a5b34, emissive: 0x2a1508, transparent: true }); // PVC marrom
+const RAIO_CONDUITE = 0.018, GOMO = 0.016; // um pouco maior que o real, para dar para ver
+function corrugado(nos, cano) {
+  // cantos arredondados: conduíte não dobra em quina
+  const caminho = new THREE.CurvePath();
+  let de = nos[0];
+  for (let i = 1; i < nos.length - 1; i++) {
+    const n = nos[i], folga = v => n.clone().lerp(v, Math.min(0.12, n.distanceTo(v) / 2) / n.distanceTo(v));
+    const entra = folga(nos[i - 1]), sai = folga(nos[i + 1]);
+    caminho.add(new THREE.LineCurve3(de, entra));
+    caminho.add(new THREE.QuadraticBezierCurve3(entra, n, sai));
+    de = sai;
+  }
+  caminho.add(new THREE.LineCurve3(de, nos[nos.length - 1]));
+  if (cano) return new THREE.TubeGeometry(caminho, 160, 0.022, 12);
+  const aneis = Math.ceil(caminho.getLength() / GOMO) * 6, lados = 12;
+  const geo = new THREE.TubeGeometry(caminho, aneis, RAIO_CONDUITE, lados);
+  const pos = geo.attributes.position, cores = [], v = new THREE.Vector3();
+  for (let i = 0; i <= aneis; i++) {
+    const centro = caminho.getPointAt(i / aneis);
+    const gomo = Math.abs(Math.sin(Math.PI * i / 6)); // 0 no sulco, 1 no alto do gomo
+    for (let j = 0; j <= lados; j++) {
+      const k = i * (lados + 1) + j;
+      v.fromBufferAttribute(pos, k).sub(centro).multiplyScalar(0.76 + 0.24 * gomo).add(centro);
+      pos.setXYZ(k, v.x, v.y, v.z);
+      const tom = 0.68 + 0.32 * gomo;
+      cores.push(tom, tom, tom);
+    }
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
 const ligacoesDe = id => conduites.filter(c => c.de === id || c.para === id)
-  .map(c => ({ ...c, outro: pontos.find(q => q.id === (c.de === id ? c.para : c.de)) }))
+  .map(c => ({ ...c, outro: c.cano ? { id: 'cano' } : c.para === 'forro' ? { id: 'forro' } : pontos.find(q => q.id === (c.de === id ? c.para : c.de)) }))
   .filter(c => c.outro);
-const naFace = p => { const w = naParede(p); return new THREE.Vector3(p.x + w.dx, p.y, p.z + w.dz); };
+const naFace = p => { if (p.tipo === 'torneira') return new THREE.Vector3(p.x, p.y, p.z); const w = naParede(p); return new THREE.Vector3(p.x + w.dx, p.y, p.z + w.dz); };
 function mostrarConduites(lista) {
   destaque.clear();
   const ids = new Set(lista.map(p => p.id)), feitas = new Set();
   // o Set cresce durante o laço, então percorre todo o trecho ligado
   for (const id of ids) for (const c of ligacoesDe(id)) {
-    ids.add(c.outro.id);
+    if (!c.cano && c.outro.id !== 'forro') ids.add(c.outro.id); // o forro não une trechos diferentes
     if (feitas.has(c.de + c.para)) continue;
     feitas.add(c.de + c.para);
-    const [a, b] = [c.de, c.para].map(id => pontos.find(q => q.id === id));
-    const nos = [naFace(a), ...(c.via || []).map(v => new THREE.Vector3(...v)), naFace(b)];
-    const caminho = new THREE.CurvePath();
-    for (let i = 1; i < nos.length; i++) caminho.add(new THREE.LineCurve3(nos[i - 1], nos[i]));
-    const tubo = new THREE.Mesh(new THREE.TubeGeometry(caminho, 24 * (nos.length - 1), 0.014, 8), matConduite);
-    const pontas = [nos[0], nos[nos.length - 1]].map(v => {
-      const bola = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), matConduite);
-      bola.position.copy(v);
-      return bola;
-    });
-    for (const m of [tubo, ...pontas]) { m.renderOrder = 10; destaque.add(m); }
+    const a = pontos.find(q => q.id === c.de), inicio = naFace(a);
+    const via = (c.via || []).map(v => new THREE.Vector3(...v));
+    const fim = c.cano ? via.pop() : c.para === 'forro' ? inicio.clone().setY(2.8) : naFace(pontos.find(q => q.id === c.para));
+    const nos = [inicio, ...via, fim];
+    const tubo = new THREE.Mesh(corrugado(nos, c.cano), c.cano ? matCano : matConduite);
+    tubo.renderOrder = 10;
+    destaque.add(limpaFundo, tubo);
   }
+  transparenciaParedes();
   desenhar();
+}
+// com um conduíte aceso, só as paredes por onde ele passa ficam meio transparentes
+const vistas = new Map(); // material sólido -> versão transparente
+function transparenciaParedes() {
+  const pontosDoTubo = destaque.children.flatMap(m => m.geometry.parameters.path ? m.geometry.parameters.path.getSpacedPoints(200) : [])
+    .filter(p => p.y > 0); // o que passa por baixo do piso não abre parede
+  const caixaPeca = new THREE.Box3();
+  casa.updateWorldMatrix(true, true);
+  const envolvida = m => {
+    if (m.userData.parede) { // a parede inteira, e não só o pedaço entre janelas
+      const [eixo, pos, ini, fim] = m.userData.parede;
+      return pontosDoTubo.some(p => {
+        const [ao, fora] = eixo === 'x' ? [p.x, p.z] : [p.z, p.x];
+        return Math.abs(fora - pos) < 0.15 && ao > ini - 0.05 && ao < fim + 0.05;
+      });
+    }
+    caixaPeca.setFromObject(m).expandByScalar(0.08); // azulejo do banheiro
+    return pontosDoTubo.some(p => caixaPeca.containsPoint(casa.localToWorld(p.clone())));
+  };
+  casa.traverse(m => {
+    const solido = m.userData.solido || m.material;
+    if (!m.isMesh || (solido !== matParede && solido !== matMureta && !matRevest.includes(solido))) return;
+    m.userData.solido = solido;
+    if (modo !== 'andar' || !envolvida(m)) { m.material = solido; return; }
+    if (!vistas.has(solido)) vistas.set(solido, solido.clone());
+    const vista = vistas.get(solido);
+    vista.color.copy(solido.color);
+    vista.opacity = 0.72;
+    vista.transparent = true;
+    vista.depthWrite = false;
+    m.material = vista;
+  });
 }
 // leva o boneco para a frente da outra ponta
 function irAte(p) {
@@ -1048,7 +1140,7 @@ function abrirCard(lista, x, y) {
       ${p.tipo === 'tomada' || (p.tipo === 'interruptor' && !p.semEspelho) ? `<p><b>Na mesma placa:</b> ${p.modulos || 1} ${p.tipo === 'tomada' ? ((p.modulos || 1) > 1 ? 'tomadas' : 'tomada') : ((p.modulos || 1) > 1 ? 'teclas' : 'tecla')}</p>` : ''}
       <p><b>${p.tipo === 'caixa' || p.tipo === 'alcapao' ? 'Altura' : 'Altura sugerida'}:</b> ${p.y.toFixed(2).replace('.', ',')} m</p>
       <p><b>Observação:</b> ${obsDe(p)}</p>
-      ${ligacoesDe(p.id).map(c => `<p><b>Conduíte:</b> leva para ${c.outro.id} (${c.outro.comodo})</p>
+      ${ligacoesDe(p.id).map(c => c.cano ? '<p><b>Cano de água:</b> passa por baixo do piso até o canto da casa</p>' : c.outro.id === 'forro' ? '<p><b>Conduíte:</b> sobe para o forro</p>' : `<p><b>Conduíte:</b> leva para ${c.outro.id} (${c.outro.comodo})</p>
         <button class="acao" data-ate="${c.outro.id}">Ir até ${c.outro.id}</button>`).join('')}
     </section>`).join('') + (lista.some(p => p.tipo === 'alcapao') && !noForro ? '<button class="acao" id="irForro">⬆ Subir no forro</button>' : '');
   card.hidden = false;
