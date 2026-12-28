@@ -27,6 +27,12 @@
   #setas button { font-size: 22px; padding: 0; background: #ffffffd9; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   #ajuda { position: fixed; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 140px; display: none; background: #ffffffe6; border-radius: 8px; padding: 6px 10px; font-size: 12px; pointer-events: none; }
   .andando #setas { display: grid; }
+  #acoes { position: fixed; right: 10px; bottom: calc(150px + env(safe-area-inset-bottom)); display: none; flex-direction: column; gap: 6px; }
+  .andando #acoes { display: flex; }
+  #acoes button { touch-action: none; }
+  body.com-acoes #subir { bottom: calc(255px + env(safe-area-inset-bottom)); }
+  #mira { position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px #0009; pointer-events: none; }
+  #mira[hidden] { display: none; }
   #subir { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(165px + env(safe-area-inset-bottom)); background: #212529; color: #fff; border-color: #212529; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 16px #0005; }
   #card .acao { margin-top: 10px; width: 100%; }
   .andando #ajuda { display: block; }
@@ -58,6 +64,8 @@
 <div id="legenda"></div>
 <div id="card" hidden></div>
 <button id="subir" hidden></button>
+<div id="acoes"></div>
+<div id="mira" hidden></div>
 <div id="setas">
   <span></span><button data-ir="frente" aria-label="Andar para frente">▲</button><span></span>
   <button data-ir="esquerda" aria-label="Andar para a esquerda">◀</button><button data-ir="tras" aria-label="Andar para trás">▼</button><button data-ir="direita" aria-label="Andar para a direita">▶</button>
@@ -85,8 +93,8 @@
  {"id":"L11","tipo":"lampada","comodo":"Área externa (aba esquerda)","x":-1.05,"y":2.7,"z":4.21},
  {"id":"L12","tipo":"lampada","comodo":"Área externa (aba direita)","x":7.3,"y":2.7,"z":4.59},
  {"id":"L13","tipo":"lampada","comodo":"Área externa (aba inferior)","x":-1.05,"y":2.7,"z":10.7},
- {"id":"L14","tipo":"lampada","comodo":"Área externa (aba inferior)","x":2.26,"y":2.7,"z":10.66,"semBocal":true},
- {"id":"L15","tipo":"lampada","comodo":"Área externa (aba inferior)","x":7.3,"y":2.7,"z":10.7,"semBocal":true},
+ {"id":"L14","tipo":"lampada","comodo":"Área externa (aba inferior)","x":2.26,"y":2.7,"z":10.66},
+ {"id":"L15","tipo":"lampada","comodo":"Área externa (aba inferior)","x":7.3,"y":2.7,"z":10.7},
 
  {"id":"L16","tipo":"lampada","comodo":"Depósito","x":2.7,"y":2.4,"z":-1.15,"obs":"Bocal no telhado, perto da porta, à direita de quem entra"},
 
@@ -95,36 +103,49 @@
 
  {"id":"F2","tipo":"fios","comodo":"Forro","x":2.2,"y":3.3,"z":4.1,"obs":"Fios soltos vistos no vídeo: um cabo claro pendurado do telhado e fios verdes sobre o forro. O eletricista precisa identificar e refazer em eletroduto"},
 
- {"id":"T1","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":0.8,"obs":"Tomada alta, ao lado do fogão"},
- {"id":"T2","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":1.8,"obs":"Tomada alta, acima da pia, ao lado da torneira. Está sem espelho (tampa), com a fiação exposta","semEspelho":true},
+ {"id":"T1","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":0.8,"obs":"Tomada alta, ao lado do fogão","modulos":2},
+ {"id":"T2","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":1.8,"obs":"Tomada da pia, com tampa"},
  {"id":"T3","tipo":"tomada","comodo":"Cozinha","x":5.65,"y":0.45,"z":2.8,"obs":"Embaixo, no mesmo ponto da tomada do lado da sala (T10)"},
  {"id":"T4","tipo":"tomada","comodo":"Quarto superior esquerdo","x":1.86,"y":0.65,"z":2.8,"obs":"Na entrada do quarto, abaixo do interruptor. Fica atrás da beliche: afastar a cama para mexer"},
- {"id":"T5","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.5,"y":0.45,"z":5.51,"obs":"Embaixo, na parede da TV. Está sem espelho (tampa), com a fiação exposta","semEspelho":true},
- {"id":"T6","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.02,"z":5.51,"obs":"Parede da TV, na mesma placa do interruptor I5 (liga a TV)"},
- {"id":"T7","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":2.67,"y":0.7,"z":9.26,"obs":"Perto da janela, na parede à esquerda de quem olha para ela"},
- {"id":"T8","tipo":"tomada","comodo":"Sala","x":3.01,"y":1.1,"z":3.0,"obs":"Tomada alta, à esquerda da passagem para a cozinha"},
- {"id":"T9","tipo":"tomada","comodo":"Sala","x":3.28,"y":0.45,"z":3.0,"obs":"Tomada baixa, à esquerda da passagem para a cozinha"},
- {"id":"T10","tipo":"tomada","comodo":"Sala","x":5.65,"y":0.45,"z":3.0,"obs":"Tomada baixa, à direita da passagem"},
- {"id":"T11","tipo":"tomada","comodo":"Sala","x":2.87,"y":0.3,"z":5.79},
- {"id":"T12","tipo":"tomada","comodo":"Sala","x":6.15,"y":0.45,"z":8.1,"obs":"Parede ao lado da janela, perto do chão"},
+ {"id":"T5","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.5,"y":0.45,"z":5.51,"obs":"Tomada baixa, com tampa"},
+ {"id":"T6","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.1,"z":5.51,"obs":"Duas tomadas na mesma placa do interruptor I5, abaixo dele","naPlaca":true,"modulos":2},
+ {"id":"T7","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":2.67,"y":0.7,"z":9.26,"obs":"Perto da janela. Tomada instalada, sem a tampa","semEspelho":true},
+ {"id":"T8","tipo":"tomada","modulos":2,"comodo":"Sala","x":3.01,"y":1.1,"z":3.0,"obs":"Tomada alta, à esquerda da passagem para a cozinha"},
+ {"id":"T9","tipo":"tomada","modulos":2,"comodo":"Sala","x":3.28,"y":0.45,"z":3.0,"obs":"Tomada baixa, à esquerda da passagem para a cozinha"},
+ {"id":"T10","tipo":"tomada","modulos":2,"comodo":"Sala","x":5.65,"y":0.45,"z":3.0,"obs":"Tomada baixa, à direita da passagem"},
+ {"id":"T11","tipo":"tomada","modulos":2,"comodo":"Sala","x":2.87,"y":0.3,"z":5.79},
+ {"id":"T15","tipo":"tomada","comodo":"Sala","x":2.87,"y":0.3,"z":9.18,"obs":"Baixa, na parede do quarto, perto do canto. Mesma distância da margem que a T11"},
+ {"id":"T12","tipo":"tomada","modulos":2,"comodo":"Sala","x":6.15,"y":0.45,"z":8.1,"obs":"Parede ao lado da janela, perto do chão"},
  {"id":"T13","tipo":"tomada","comodo":"Sala","x":3.57,"y":0.45,"z":9.51,"obs":"Embaixo do roteador (onde ele está ligado)"},
  {"id":"C1","tipo":"buraco","comodo":"Sala","x":6.15,"y":0.45,"z":7.85,"obs":"Só o buraco na parede, sem tomada. Fica à esquerda da tomada T12"},
+ {"id":"C2","tipo":"buraco","comodo":"Área externa (parede da porta de entrada)","x":6.36,"y":0.45,"z":8.1,"obs":"Caixa só com os fios, do lado de fora, atrás da tomada T12. Posição a confirmar"},
 
  {"id":"I2","tipo":"interruptor","comodo":"Quarto superior esquerdo","x":1.86,"y":1.2,"z":2.8,"d2":[0,-0.2],"obs":"Na entrada do quarto, ao lado da porta. Fica atrás da beliche: afastar a cama para mexer"},
  {"id":"I3","tipo":"interruptor","comodo":"Banheiro 1","x":1.91,"y":1.1,"z":4.06},
  {"id":"I4","tipo":"interruptor","comodo":"Banheiro 2","x":1.04,"y":1.1,"z":5.31},
- {"id":"I5","tipo":"interruptor","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.18,"z":5.51,"d2":[0,0.2],"obs":"Parede da TV, perto da porta da sala, na mesma placa da tomada T6"},
- {"id":"I6","tipo":"interruptor","comodo":"Sala","x":5.39,"y":1.15,"z":3.0,"d2":[0,0.2],"obs":"À direita da passagem para a cozinha"},
+ {"id":"I5","tipo":"interruptor","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.1,"z":5.51,"d2":[0,0.2],"obs":"Tecla deitada, na mesma placa das duas tomadas (T6)","naPlaca":true},
+ {"id":"I6","tipo":"interruptor","modulos":3,"comodo":"Sala","x":5.39,"y":1.15,"z":3.0,"d2":[0,0.2],"obs":"À direita da passagem para a cozinha"},
  {"id":"I7","tipo":"interruptor","modulos":2,"comodo":"Sala","x":4.56,"y":1.15,"z":9.51,"obs":"Parede da janela, logo ao lado da janela"},
- {"id":"I8","tipo":"interruptor","modulos":2,"comodo":"Sala","x":4.37,"y":1.15,"z":9.51,"obs":"Parede da janela, ao lado do outro interruptor"},
+ {"id":"T14","tipo":"tomada","comodo":"Sala","x":4.37,"y":1.15,"z":9.51,"obs":"Tomada à direita do interruptor, perto da janela"},
 
  {"id":"AC1","tipo":"ar","comodo":"Quarto superior esquerdo","x":0.17,"y":2.4,"z":1.95,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
 
  {"id":"AC2","tipo":"ar","comodo":"Quarto inferior esquerdo","x":0.17,"y":2.4,"z":8.2,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
  {"id":"Q1","tipo":"quadro","comodo":"Cozinha","x":4.24,"y":1.35,"z":0.10,"obs":"Entre o interruptor da bomba e o interruptor"},
- {"id":"I1","tipo":"interruptor","comodo":"Cozinha","x":4.46,"y":1.35,"z":0.10,"obs":"Entre o disjuntor e a janela"},
- {"id":"Q2","tipo":"quadro","comodo":"Sala","x":3.49,"y":1.45,"z":9.51,"obs":"Parede da janela, acima do roteador","avulso":true},
+ {"id":"I1","tipo":"interruptor","comodo":"Cozinha","x":4.46,"y":1.35,"z":0.1,"obs":"Caixa aberta, sem o interruptor, entre o quadro e a janela","semEspelho":true},
+ {"id":"Q2","tipo":"quadro","comodo":"Sala","x":3.49,"y":1.45,"z":9.51,"horizontal":true,"obs":"Quadro de disjuntores branco, horizontal"},
  {"id":"B1","tipo":"bomba","comodo":"Cozinha","x":4.03,"y":1.5,"z":0.10,"obs":"Interruptor da bomba d'água, a 1,00 m do canto esquerdo da parede da janela"}
+]
+</script>
+
+<!-- CONDUÍTES já confirmados: uma ligação por linha, com o código dos dois pontos.
+  "via" é opcional e desenha o caminho: [[x, y, z], ...]  (ex.: subindo ao forro) -->
+<script type="application/json" id="conduites">
+[
+ {"de":"T10","para":"T3"},
+ {"de":"T11","para":"T15"},
+ {"de":"T15","para":"T13","via":[[2.93,0.3,9.53]]},
+ {"de":"T13","para":"T14","via":[[4.37,0.45,9.53]]}
 ]
 </script>
 
@@ -146,6 +167,7 @@ const TIPOS = {
 };
 const SEM_BOCAL = 0xff6a00;
 const pontos = JSON.parse(document.getElementById('pontos').textContent);
+const conduites = JSON.parse(document.getElementById('conduites').textContent);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -509,41 +531,78 @@ function placa4x2(g) {
   caixa(g, 0.075, 0.115, 0.008, tinta.branco, 0, 0, 0.002);
 }
 // tomada padrão brasileiro (NBR 14136): rebaixo sextavado com três furos
-function encaixe(g, y, z) {
-  disco(g, 0.025, 0.002, tinta.borda, 0, y, z, 6);
-  disco(g, 0.022, 0.003, tinta.fundo, 0, y, z, 6);
-  for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032, 0.004, tinta.preto, x, y + dy, z, 10);
+function encaixe(g, y, z, k = 1) {
+  disco(g, 0.025 * k, 0.002, tinta.borda, 0, y, z, 6);
+  disco(g, 0.022 * k, 0.003, tinta.fundo, 0, y, z, 6);
+  for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032 * k, 0.004, tinta.preto, x * k, y + dy * k, z, 10);
+}
+// módulo deitado das placas com 2 ou 3 peças: tecla, tomada e espaço vazio têm o mesmo tamanho
+function modulo(g, y) {
+  caixa(g, 0.055, 0.032, 0.002, tinta.borda, 0, y, 0.01);
+  return caixa(g, 0.051, 0.028, 0.004, tinta.branco, 0, y, 0.01);
+}
+function teclaDeitada(g, y) {
+  modulo(g, y);
+  caixa(g, 0.05, 0.027, 0.004, tinta.branco, 0, y, 0.013).rotation.y = 0.1;
+  caixa(g, 0.009, 0.004, 0.001, tinta.cinza, -0.015, y, 0.02);
+}
+function tomadaDeitada(g, y) {
+  modulo(g, y);
+  // sextavado esticado na largura, ocupando quase todo o módulo
+  for (const [r, e, mat] of [[0.0128, 0.001, tinta.borda], [0.0112, 0.0015, tinta.fundo]]) {
+    disco(g, r, e, mat, 0, y, 0.014, 6);
+    g.children.at(-1).scale.x = 1.9;
+  }
+  for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032, 0.002, tinta.preto, x, y + dy + 0.001, 0.015, 10);
 }
 const MODELOS = {
   tomada(p) {
     const g = new THREE.Group(), n = p.modulos || 1;
-    const alturas = n === 1 ? [0] : [0.027, -0.027];
+    if (p.naPlaca) {
+      // placa dividida com um interruptor: ele em cima, as duas tomadas embaixo
+      placa4x2(g);
+      [0, -0.034].forEach(y => tomadaDeitada(g, y));
+      return g;
+    }
+    // duas tomadas: uma em cima e outra embaixo, com o vão do meio vazio
+    const alturas = n === 1 ? [0] : [0.036, -0.036], k = n === 1 ? 1 : 0.72;
     if (p.semEspelho) {
       // caixa aberta, sem a tampa: miolo aparente e fios soltos
       caixa(g, 0.075, 0.115, 0.003, tinta.preto);
-      alturas.forEach(y => { caixa(g, 0.045, 0.048, 0.012, tinta.porcelana, 0, y, 0.003); encaixe(g, y, 0.015); });
+      alturas.forEach(y => { caixa(g, 0.045 * k, 0.048 * k, 0.012, tinta.porcelana, 0, y, 0.003); encaixe(g, y, 0.015, k); });
       fio(g, [[-0.03, -0.05, 0.004], [-0.045, -0.02, 0.025], [-0.022, 0.01, 0.012]], tinta.azulFio);
       fio(g, [[0.03, -0.052, 0.004], [0.044, -0.03, 0.03], [0.022, -0.008, 0.012]], tinta.vermelho);
     } else {
       placa4x2(g);
-      alturas.forEach(y => encaixe(g, y, 0.01));
+      if (n === 1) encaixe(g, 0, 0.01);
+      else {
+        tomadaDeitada(g, 0.034);
+        modulo(g, 0);
+        tomadaDeitada(g, -0.034);
+      }
     }
     return g;
   },
   interruptor(p) {
     const g = new THREE.Group(), n = p.modulos || 1;
+    if (p.semEspelho) {
+      // caixa aberta, sem o interruptor: só os fios
+      caixa(g, 0.082, 0.122, 0.002, tinta.borda);
+      caixa(g, 0.07, 0.108, 0.004, tinta.preto);
+      fio(g, [[-0.015, 0.03, 0.004], [-0.025, -0.005, 0.035], [0.002, -0.028, 0.02]], tinta.vermelho);
+      fio(g, [[0.018, 0.03, 0.004], [0.028, 0.005, 0.03], [0.012, -0.022, 0.018]], tinta.azulFio);
+      return g;
+    }
     placa4x2(g);
-    if (n === 1) {
+    if (p.naPlaca) {
+      teclaDeitada(g, 0.034); // na parte de cima da placa dividida com as tomadas
+    } else if (n === 1) {
       caixa(g, 0.033, 0.055, 0.002, tinta.borda, 0, 0, 0.01);
       caixa(g, 0.028, 0.05, 0.007, tinta.branco, 0, 0, 0.01).rotation.x = 0.14;
       caixa(g, 0.004, 0.009, 0.001, tinta.cinza, 0, 0.015, 0.02);
     } else {
-      // duas teclas deitadas, uma em cima da outra
-      for (const y of [0.018, -0.018]) {
-        caixa(g, 0.055, 0.031, 0.002, tinta.borda, 0, y, 0.01);
-        caixa(g, 0.05, 0.027, 0.007, tinta.branco, 0, y, 0.01).rotation.y = 0.12;
-        caixa(g, 0.009, 0.004, 0.001, tinta.cinza, -0.015, y, 0.02);
-      }
+      // duas ou três teclas deitadas, uma em cima da outra
+      for (const y of n === 2 ? [0.018, -0.018] : [0.034, 0, -0.034]) teclaDeitada(g, y);
     }
     return g;
   },
@@ -557,6 +616,14 @@ const MODELOS = {
       caixa(g, 0.014, 0.012, 0.012, tinta.cinza, 0, 0.012, 0.066);
       fio(g, [[0, 0.047, 0.035], [0.02, 0.085, 0.03], [0.04, 0.095, 0.004]], tinta.vermelho, 0.004);
       fio(g, [[0, -0.047, 0.035], [-0.02, -0.085, 0.03], [-0.04, -0.095, 0.004]], tinta.preto, 0.004);
+    } else if (p.horizontal) {
+      // quadro branco retangular, mais largo que alto, com uma fileira de disjuntores
+      caixa(g, 0.4, 0.23, 0.07, tinta.branco);
+      for (let i = 0; i < 8; i++) {
+        caixa(g, 0.032, 0.08, 0.006, tinta.porcelana, -0.126 + i * 0.036, 0, 0.07);
+        caixa(g, 0.012, 0.024, 0.006, tinta.preto, -0.126 + i * 0.036, 0, 0.076);
+      }
+      caixa(g, 0.31, 0.11, 0.004, tinta.fume, 0, 0, 0.084);
     } else {
       // quadro de sobrepor branco com duas tampas fumê, como na cozinha
       caixa(g, 0.27, 0.32, 0.07, tinta.branco);
@@ -771,6 +838,7 @@ function posicionar() {
   }
 }
 function mudarModo(novo) {
+  if (novo !== 'andar' && document.pointerLockElement) document.exitPointerLock();
   modo = novo;
   const andando = modo === 'andar';
   orb2d.enabled = modo === '2d'; orb3d.enabled = modo === '3d';
@@ -834,13 +902,52 @@ function irAoForro(subir) {
   mostrarBotaoForro(); fecharCard(); desenhar();
 }
 botaoSubir.onclick = () => irAoForro(!noForro);
+// Correr e abaixar: botões sempre na tela, no passeio
+const estado = { correr: false, abaixar: false };
+const botoesAcao = {};
+function alternar(nome) {
+  estado[nome] = !estado[nome];
+  botoesAcao[nome].classList.toggle('ativo', estado[nome]);
+  fecharCard(); desenhar();
+}
+for (const [nome, rotulo] of [['correr', '🏃 Correr'], ['abaixar', '⬇ Abaixar']]) {
+  const b = botoesAcao[nome] = document.createElement('button');
+  b.textContent = rotulo;
+  b.addEventListener('pointerdown', () => alternar(nome));
+  document.getElementById('acoes').append(b);
+}
+document.body.classList.add('com-acoes');
+const mira = document.getElementById('mira');
+const presoNoMouse = () => document.pointerLockElement === renderer.domElement;
+document.addEventListener('pointerlockchange', () => { mira.hidden = !presoNoMouse(); fecharCard(); });
+// Como o mouse olha em volta: arrastando (padrão) ou seguindo o movimento. A escolha fica guardada.
+const TEM_MOUSE = matchMedia('(pointer: fine)').matches;
+let mouseSegue = false;
+try { mouseSegue = TEM_MOUSE && localStorage.getItem('mouseSegue') === '1'; } catch {}
+const ajuda = document.getElementById('ajuda'), ajudaArrastar = ajuda.textContent;
+const botaoMouse = document.createElement('button');
+function mostrarModoMouse() {
+  botaoMouse.textContent = mouseSegue ? '🖱 Mouse: seguir' : '🖱 Mouse: arrastar';
+  ajuda.textContent = mouseSegue ? 'Clique na casa para olhar com o mouse (Esc solta). A bolinha no centro seleciona o ponto.' : ajudaArrastar;
+}
+if (TEM_MOUSE) {
+  botaoMouse.addEventListener('pointerdown', () => {
+    mouseSegue = !mouseSegue;
+    try { localStorage.setItem('mouseSegue', mouseSegue ? '1' : '0'); } catch {}
+    mostrarModoMouse(); fecharCard();
+    if (mouseSegue) renderer.domElement.requestPointerLock()?.catch?.(() => {});
+  });
+  document.getElementById('acoes').prepend(botaoMouse);
+  mostrarModoMouse();
+}
 const RAIO = 0.22;
 const livre = (x, z) => noForro
   ? x > 0.9 && x < 5.35 && z > 0.9 && z < 8.7 && Math.hypot(x - 1.0, z - 4.85) > 0.65
   : x > -10 && x < 18 && z > -10 && z < 24 &&
   !obstaculos.some(([x1, x2, z1, z2]) => Math.hypot(x - Math.max(x1, Math.min(x, x2)), z - Math.max(z1, Math.min(z, z2))) < RAIO);
 function colocarCamera() {
-  camPe.position.set(eu.x, noForro ? 3.55 : 1.6, eu.z).add(casa.position);
+  const olhos = noForro ? (estado.abaixar ? 3.2 : 3.55) : (estado.abaixar ? 0.9 : 1.6);
+  camPe.position.set(eu.x, olhos, eu.z).add(casa.position);
   camPe.rotation.set(eu.olhar, eu.giro, 0);
 }
 function passo(agora) {
@@ -849,7 +956,8 @@ function passo(agora) {
   antes = agora;
   const f = teclas.has('frente') - teclas.has('tras'), l = teclas.has('direita') - teclas.has('esquerda');
   if (f || l) {
-    const v = 1.8 * dt / Math.hypot(f, l), sen = Math.sin(eu.giro), cos = Math.cos(eu.giro);
+    const rapidez = estado.abaixar ? 0.9 : (estado.correr || teclas.has('correr')) ? 3.6 : 1.8;
+    const v = rapidez * dt / Math.hypot(f, l), sen = Math.sin(eu.giro), cos = Math.cos(eu.giro);
     const nx = eu.x + (-sen * f + cos * l) * v, nz = eu.z + (-cos * f - sen * l) * v;
     // testa cada eixo separado para deslizar ao longo da parede
     if (livre(nx, eu.z)) eu.x = nx;
@@ -868,19 +976,68 @@ const TECLAS = { ArrowUp: 'frente', KeyW: 'frente', ArrowDown: 'tras', KeyS: 'tr
 addEventListener('keydown', e => { if (modo === 'andar' && TECLAS[e.code]) { e.preventDefault(); teclas.add(TECLAS[e.code]); } });
 addEventListener('keyup', e => teclas.delete(TECLAS[e.code]));
 addEventListener('blur', () => teclas.clear());
+// teclado: Shift segurado corre, C abaixa e levanta
+addEventListener('keydown', e => {
+  if (modo !== 'andar' || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'Shift') teclas.add('correr');
+  if (e.code === 'KeyC' && !e.repeat) alternar('abaixar');
+});
+addEventListener('keyup', e => { if (e.key === 'Shift') teclas.delete('correr'); });
 
 document.querySelectorAll('[data-filtro]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-filtro]').forEach(o => o.classList.toggle('ativo', o === b));
   const f = b.dataset.filtro;
   for (const g of objetos) g.visible = f === 'todos' || TIPOS[g.userData.tipo].filtro === f;
+  mostrarConduites([]);
   fecharCard(); desenhar();
 });
+
+// Conduítes: ao tocar num ponto, o caminho até a outra ponta aparece por cima das paredes
+const destaque = new THREE.Group();
+casa.add(destaque);
+const matConduite = new THREE.MeshBasicMaterial({ color: 0xff2d95, depthTest: false, transparent: true });
+const ligacoesDe = id => conduites.filter(c => c.de === id || c.para === id)
+  .map(c => ({ ...c, outro: pontos.find(q => q.id === (c.de === id ? c.para : c.de)) }))
+  .filter(c => c.outro);
+const naFace = p => { const w = naParede(p); return new THREE.Vector3(p.x + w.dx, p.y, p.z + w.dz); };
+function mostrarConduites(lista) {
+  destaque.clear();
+  const ids = new Set(lista.map(p => p.id)), feitas = new Set();
+  // o Set cresce durante o laço, então percorre todo o trecho ligado
+  for (const id of ids) for (const c of ligacoesDe(id)) {
+    ids.add(c.outro.id);
+    if (feitas.has(c.de + c.para)) continue;
+    feitas.add(c.de + c.para);
+    const [a, b] = [c.de, c.para].map(id => pontos.find(q => q.id === id));
+    const nos = [naFace(a), ...(c.via || []).map(v => new THREE.Vector3(...v)), naFace(b)];
+    const caminho = new THREE.CurvePath();
+    for (let i = 1; i < nos.length; i++) caminho.add(new THREE.LineCurve3(nos[i - 1], nos[i]));
+    const tubo = new THREE.Mesh(new THREE.TubeGeometry(caminho, 24 * (nos.length - 1), 0.014, 8), matConduite);
+    const pontas = [nos[0], nos[nos.length - 1]].map(v => {
+      const bola = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 8), matConduite);
+      bola.position.copy(v);
+      return bola;
+    });
+    for (const m of [tubo, ...pontas]) { m.renderOrder = 10; destaque.add(m); }
+  }
+  desenhar();
+}
+// leva o boneco para a frente da outra ponta
+function irAte(p) {
+  if (modo !== 'andar') mudarModo('andar');
+  noForro = false; forroDentro.visible = false;
+  const w = naParede(p), nx = Math.sin(w.giro), nz = Math.cos(w.giro);
+  const d = [1.3, 1, 0.8, 0.6, 0.4].find(d => livre(p.x + nx * d, p.z + nz * d)) ?? 0.4;
+  Object.assign(eu, { x: p.x + nx * d, z: p.z + nz * d, giro: w.giro });
+  eu.olhar = Math.max(-1.2, Math.min(1.2, Math.atan2(p.y - (estado.abaixar ? 0.9 : 1.6), d)));
+  fecharCard(); desenhar();
+}
 
 // Card
 const card = document.getElementById('card');
 function fecharCard() { card.hidden = true; }
 function obsDe(p) {
-  if (p.semBocal) return '2 lâmpadas sem bocal (só o fio): L14 e L15.';
+  if (p.semBocal) return 'Lâmpada sem bocal (só o fio).';
   return p.obs || '—';
 }
 function abrirCard(lista, x, y) {
@@ -888,14 +1045,20 @@ function abrirCard(lista, x, y) {
     <section style="border-color:#${TIPOS[p.tipo].cor.toString(16).padStart(6, '0')}">
       <h3>${p.id} · ${TIPOS[p.tipo].nome}</h3>
       <p><b>Cômodo:</b> ${p.comodo}</p>
-      ${p.tipo === 'tomada' || p.tipo === 'interruptor' ? `<p><b>Na mesma placa:</b> ${p.modulos || 1} ${(p.modulos || 1) > 1 ? p.tipo + (p.tipo === 'tomada' ? 's' : 'es') : p.tipo}</p>` : ''}
+      ${p.tipo === 'tomada' || (p.tipo === 'interruptor' && !p.semEspelho) ? `<p><b>Na mesma placa:</b> ${p.modulos || 1} ${p.tipo === 'tomada' ? ((p.modulos || 1) > 1 ? 'tomadas' : 'tomada') : ((p.modulos || 1) > 1 ? 'teclas' : 'tecla')}</p>` : ''}
       <p><b>${p.tipo === 'caixa' || p.tipo === 'alcapao' ? 'Altura' : 'Altura sugerida'}:</b> ${p.y.toFixed(2).replace('.', ',')} m</p>
       <p><b>Observação:</b> ${obsDe(p)}</p>
+      ${ligacoesDe(p.id).map(c => `<p><b>Conduíte:</b> leva para ${c.outro.id} (${c.outro.comodo})</p>
+        <button class="acao" data-ate="${c.outro.id}">Ir até ${c.outro.id}</button>`).join('')}
     </section>`).join('') + (lista.some(p => p.tipo === 'alcapao') && !noForro ? '<button class="acao" id="irForro">⬆ Subir no forro</button>' : '');
   card.hidden = false;
   card.style.left = Math.max(8, Math.min(x + 14, innerWidth - card.offsetWidth - 8)) + 'px';
   card.style.top = Math.max(60, Math.min(y + 14, innerHeight - card.offsetHeight - 8)) + 'px';
   document.getElementById('fechar').onclick = fecharCard;
+  card.querySelectorAll('[data-ate]').forEach(b => b.onclick = () => {
+    const destino = pontos.find(q => q.id === b.dataset.ate);
+    mostrarConduites([destino]); irAte(destino);
+  });
   const ir = document.getElementById('irForro');
   if (ir) ir.onclick = () => irAoForro(true);
 }
@@ -929,17 +1092,32 @@ function selecionar(x, y) {
     const perto = visiveis.map(g => [g, naTela(g).distanceTo(toque)]).sort((a, b) => a[1] - b[1])[0];
     if (perto && perto[1] < 24) alvo = perto[0];
   }
-  if (!alvo) return fecharCard();
+  if (!alvo) { mostrarConduites([]); return fecharCard(); }
   // pontos sobrepostos na tela aparecem juntos no mesmo card
   const centro = naTela(alvo);
   const juntos = visiveis.filter(g => g !== alvo && naTela(g).distanceTo(centro) < 9);
-  abrirCard([alvo, ...juntos].map(g => g.userData), x, y);
+  const tocados = [alvo, ...juntos].map(g => g.userData);
+  mostrarConduites(tocados);
+  abrirCard(tocados, x, y);
 }
 const tela = renderer.domElement;
 tela.addEventListener('pointerdown', e => {
+  if (mouseSegue && modo === 'andar' && e.pointerType === 'mouse') {
+    if (presoNoMouse()) return selecionar(innerWidth / 2, innerHeight / 2);
+    tela.requestPointerLock()?.catch?.(() => {});
+    return;
+  }
   dedos.add(e.pointerId);
   if (modo === 'andar' && !olhando) { olhando = { id: e.pointerId, x: e.clientX, y: e.clientY }; tela.setPointerCapture(e.pointerId); }
   inicio = dedos.size === 1 && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
+});
+// com o mouse preso, a visão segue o movimento sem precisar clicar e arrastar
+document.addEventListener('mousemove', e => {
+  if (modo !== 'andar' || !presoNoMouse()) return;
+  eu.giro -= e.movementX * 0.0025;
+  eu.olhar = Math.max(-1.2, Math.min(1.2, eu.olhar - e.movementY * 0.0025));
+  if (Math.hypot(e.movementX, e.movementY) > 6) fecharCard(); // um tremor não fecha o card
+  desenhar();
 });
 tela.addEventListener('pointermove', e => {
   if (modo !== 'andar' || olhando?.id !== e.pointerId) return;
@@ -961,7 +1139,7 @@ const conta = f => pontos.filter(f).length;
 document.getElementById('legenda').innerHTML =
   Object.entries(TIPOS).map(([k, t]) =>
     `<div><i style="background:#${t.cor.toString(16).padStart(6, '0')}"></i>${t.nome}: ${conta(p => p.tipo === k)}</div>`).join('') +
-  `<div><i style="background:#ff6a00"></i>Só fio, sem bocal: ${conta(p => p.semBocal)}</div>`;
+  (conta(p => p.semBocal) ? `<div><i style="background:#ff6a00"></i>Só fio, sem bocal: ${conta(p => p.semBocal)}</div>` : '');
 
 orb2d.enabled = false;
 telhado.visible = false;
@@ -971,7 +1149,7 @@ mudarModo('andar'); // modo inicial
 for (const evento of ['selectstart', 'contextmenu', 'dragstart', 'dblclick'])
   document.addEventListener(evento, e => e.preventDefault());
 // o iOS ainda seleciona ao segurar o dedo entre as setas
-for (const id of ['setas', 'ajuda', 'legenda'])
+for (const id of ['setas', 'acoes', 'ajuda', 'legenda'])
   document.getElementById(id).addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 </script>
 </body>

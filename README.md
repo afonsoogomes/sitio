@@ -9,11 +9,22 @@ No ar em https://sitio.afonso.tech
 - **Vista 3D** e **Vista Superior 2D**: visão geral da casa.
 - Toque em um ponto para ver tipo, cômodo, altura e observação.
 
+Controles do passeio:
+
+- **Correr**: botão na tela, ou segure Shift.
+- **Abaixar**: botão na tela, ou tecla C.
+- **Mouse**: no computador, um botão alterna entre olhar arrastando e olhar
+  seguindo o mouse (Esc solta).
+
 ## Como editar
 
 Tudo está em `maquete-eletrica.html`. Os pontos elétricos ficam na lista JSON
 `pontos`, no começo do arquivo. Em tomadas e interruptores, `"modulos": 2`
 indica duas tomadas ou duas teclas na mesma placa.
+
+Os conduítes já confirmados ficam na lista `conduites`, logo abaixo, um por
+linha: `{"de":"T10","para":"T3"}`. Ao tocar em um dos pontos, o caminho aparece
+em destaque, com um botão para ir até a outra ponta.
 
 Para testar no computador:
 
