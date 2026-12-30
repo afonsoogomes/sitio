@@ -200,7 +200,7 @@
  {"de":"T2","para":"T8","via":[[2.99,1.25,2.9]]},
  {"de":"T8","para":"T9","via":[[3.01,0.45,3.0]]},
  {"de":"R1","cano":true,"texto":"sobe pela parede até a caixa d'água (caminho estimado)","via":[[0,1.75,4.21],[0,3.1,4.21],[0.3,3.1,4.85],[1.0,3.1,4.85]]},
- {"de":"A1","cano":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
+ {"de":"A1","cano":true,"emenda":{"z":10.5,"obs":"o pedreiro furou o cano ao bater um prego para prender a linha na hora de assentar o piso (posição estimada pelas fotos)"},"azul":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
 ]
 </script>
 
@@ -786,11 +786,23 @@ for (const [a, b] of [[[2.15, 2.84, 2.22], [2.85, 2.84, 2.22]], [[2.15, 2.84, 2.
 const cabo = (pontosCabo, cor, raio) => forroDentro.add(new THREE.Mesh(
   new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontosCabo.map(v => new THREE.Vector3(...v))), 40, raio, 6), chapado(cor)));
 cabo([[2.2, 3.7, 4.1], [2.22, 3.3, 4.12], [2.18, 2.95, 4.08], [2.35, 2.84, 4.25], [2.9, 2.84, 4.6]], 0xe9ecef, 0.012);
-for (const d of [0, 0.05, 0.1])
-  cabo([[2.6 + d, 2.84, 2.9], [2.3 + d, 2.85, 3.6], [2.95 + d * 0.4, 2.84, 4.4], [3.0 + d, 2.85, 5.4], [3.05 + d * 1.5, 2.84, 6.55], [3.14 + d, 3.3 + d, 6.55]], 0x1fae55, 0.011);
-cabo([[2.9, 2.84, 3.1], [3.2, 2.86, 5.0], [3.2, 2.84, 6.5]], 0xb02a2a, 0.009);
+// caminho dos fios no forro (marcado pelo dono): por cima das paredes, do depósito até a parede da frente
+const CAMINHO_FIOS = [[3.15, -0.3], [2.92, 0], [2.92, 2.9], [2.01, 2.9], [2.01, 5.41], [2.77, 5.41], [2.77, 9.61]];
+const trechoFios = y => {
+  const g = new THREE.Group(), mat = chapado(0x1fae55);
+  const nos = CAMINHO_FIOS.map(([x, z]) => new THREE.Vector3(x, y, z));
+  for (let i = 1; i < nos.length; i++) {
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(nos[i - 1], nos[i]), 1, 0.022, 8), mat));
+    const quina = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), mat);
+    quina.position.copy(nos[i]);
+    g.add(quina);
+  }
+  return g;
+};
+forroDentro.add(trechoFios(2.84));
+const fiosDeCima = trechoFios(2.83); // o mesmo caminho, visto no 3D e na planta
+casa.add(fiosDeCima);
 cabo([[1.75, 2.85, 5.7], [2.6, 2.855, 6.2], [3.5, 2.85, 6.9], [5.2, 2.855, 7.6]], 0x8a6a4a, 0.035);
-cabo([[2.7, 2.84, 3.0], [3.4, 2.85, 3.9], [4.6, 2.84, 4.4], [5.9, 2.85, 4.2]], 0x2f9e44, 0.01);
 viga([0.3, 2.9, 5.9], [3.0, 2.9, 6.3], 0.12, fosco(0xa5673f));
 for (let i = 0; i < 45; i++) {
   const x = 1 + (i * 1.73) % 3.4, z = 1.2 + (i * 2.31) % 6.5, t = 0.03 + (i % 5) * 0.018;
@@ -1355,7 +1367,11 @@ const camPe = new THREE.PerspectiveCamera(70, 1, 0.05, 100);
 camPe.rotation.order = 'YXZ';
 let modo = '3d';
 const camera = () => modo === '2d' ? cam2d : modo === 'andar' ? camPe : cam3d;
-const desenhar = () => { if (modo === 'andar') colocarCamera(); renderer.render(cena, camera()); };
+const desenhar = () => {
+  if (modo === 'andar') colocarCamera();
+  fiosDeCima.visible = modo !== 'andar' && !desligadas.has('acesso');
+  renderer.render(cena, camera());
+};
 orb3d.addEventListener('change', () => { fecharCard(); desenhar(); });
 orb2d.addEventListener('change', () => { fecharCard(); desenhar(); });
 
@@ -1565,7 +1581,6 @@ function aplicarCamadas() {
   moveis.visible = !desligadas.has('moveis');
   paisagem.visible = !desligadas.has('paisagem');
   rotuloCaixa.visible = !desligadas.has('agua'); // a marca some junto com a caixa d'água
-  for (const g of visoes.values()) g.visible = !desligadas.has('seguranca');
   mostrarConduites([]);
   desenharCamadas(); fecharCard(); desenhar();
 }
@@ -1602,6 +1617,8 @@ limpaFundo.frustumCulled = false;
 // sem religar a escrita de profundidade, a limpeza é ignorada quando o último desenho foi uma parede transparente
 limpaFundo.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
 const matCano = new THREE.MeshLambertMaterial({ color: 0x9a5b34, emissive: 0x2a1508, transparent: true }); // PVC marrom
+const matCanoAzul = new THREE.MeshLambertMaterial({ color: 0x2ea8e0, emissive: 0x0b3a55, transparent: true });
+const matLuva = new THREE.MeshLambertMaterial({ color: 0x9a9da0, emissive: 0x2c2e30, transparent: true }); // remendo cinza
 const RAIO_CONDUITE = 0.018, GOMO = 0.016; // um pouco maior que o real, para dar para ver
 // depois dos conduítes, as caixas ligadas são redesenhadas por cima: ele entra e sai por dentro delas
 const limpaCaixas = limpaFundo.clone();
@@ -1645,6 +1662,7 @@ const ligacoesDe = id => conduites.filter(c => c.de === id || c.para === id)
 const naFace = p => { if (p.naMureta) return new THREE.Vector3(p.x, p.y, p.z); const w = naParede(p); return new THREE.Vector3(p.x + w.dx, p.y, p.z + w.dz); };
 function mostrarConduites(lista) {
   destaque.clear();
+  mostrarVisoes(lista);
   const ids = new Set(lista.map(p => p.id)), feitas = new Set();
   // o Set cresce durante o laço, então percorre todo o trecho ligado
   for (const id of ids) for (const c of ligacoesDe(id)) {
@@ -1655,9 +1673,18 @@ function mostrarConduites(lista) {
     const via = (c.via || []).map(v => new THREE.Vector3(...v));
     const fim = c.cano ? via.pop() : c.para === 'forro' ? inicio.clone().setY(2.8) : naFace(pontos.find(q => q.id === c.para));
     const nos = [inicio, ...via, fim];
-    const tubo = new THREE.Mesh(corrugado(nos, c.cano), c.cano ? matCano : matConduite);
+    const tubo = new THREE.Mesh(corrugado(nos, c.cano), c.cano ? (c.azul ? matCanoAzul : matCano) : matConduite);
     tubo.renderOrder = 10;
     destaque.add(limpaFundo, tubo);
+    if (c.emenda) { // as duas luvas do remendo, com o pedaço novo de cano entre elas
+      for (const dz of [-0.17, 0.17]) {
+        const luva = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.14, 4, 12), matLuva);
+        luva.rotation.x = Math.PI / 2;
+        luva.position.set(via[0].x, -0.1, c.emenda.z + dz);
+        luva.renderOrder = 10;
+        destaque.add(luva);
+      }
+    }
   }
   if (destaque.children.length) destaque.add(limpaCaixas);
   for (const g of objetos) {
@@ -1760,11 +1787,15 @@ function desenharVisao(p) {
   linha(Array.from({ length: 121 }, (_, i) => noChao(i / 120 * Math.PI * 2)), 0.35);
   return g;
 }
-function alternarVisao(p) {
-  const ligada = visoes.get(p.id);
-  if (ligada) { casa.remove(ligada); visoes.delete(p.id); }
-  else { const g = desenharVisao(p); visoes.set(p.id, g); casa.add(g); }
-  desenhar();
+// o campo de visão acompanha a seleção: aparece ao clicar na câmera e some no clique fora
+function mostrarVisoes(lista) {
+  for (const g of visoes.values()) casa.remove(g);
+  visoes.clear();
+  for (const p of lista) if (p.tipo === 'camera') {
+    const g = desenharVisao(p);
+    visoes.set(p.id, g);
+    casa.add(g);
+  }
 }
 
 // Card
@@ -1782,8 +1813,7 @@ function abrirCard(lista, x, y) {
       ${p.tipo === 'tomada' || (p.tipo === 'interruptor' && !p.semEspelho) ? `<p><b>Na mesma placa:</b> ${p.modulos || 1} ${p.tipo === 'tomada' ? ((p.modulos || 1) > 1 ? 'tomadas' : 'tomada') : ((p.modulos || 1) > 1 ? 'teclas' : 'tecla')}</p>` : ''}
       <p><b>${p.tipo === 'caixa' || p.tipo === 'alcapao' ? 'Altura' : 'Altura sugerida'}:</b> ${p.y.toFixed(2).replace('.', ',')} m</p>
       <p><b>Observação:</b> ${obsDe(p)}</p>
-      ${p.tipo === 'camera' ? `<button class="acao" data-visao="${p.id}">${visoes.has(p.id) ? 'Esconder' : 'Ver'} campo de visão</button>` : ''}
-      ${ligacoesDe(p.id).map(c => c.cano ? `<p><b>Cano de água:</b> ${c.texto || 'passa por baixo do piso até o canto da casa'}</p>` : c.outro.id === 'forro' ? '<p><b>Conduíte:</b> sobe para o forro</p>' : `<p><b>Conduíte:</b> leva para ${c.outro.id} (${c.outro.comodo})</p>
+      ${ligacoesDe(p.id).map(c => c.cano ? `<p><b>Cano de água:</b> ${c.texto || 'passa por baixo do piso até o canto da casa'}</p>${c.emenda ? `<p><b>Emenda no cano:</b> ${c.emenda.obs}</p>` : ''}` : c.outro.id === 'forro' ? '<p><b>Conduíte:</b> sobe para o forro</p>' : `<p><b>Conduíte:</b> leva para ${c.outro.id} (${c.outro.comodo})</p>
         <button class="acao" data-ate="${c.outro.id}">Ir até ${c.outro.id}</button>`).join('')}
     </section>`).join('') + (lista.some(p => p.tipo === 'alcapao') && !noForro ? '<button class="acao" id="irForro">⬆ Subir no forro</button>' : '');
   card.hidden = false;
@@ -1793,10 +1823,6 @@ function abrirCard(lista, x, y) {
   card.querySelectorAll('[data-ate]').forEach(b => b.onclick = () => {
     const destino = pontos.find(q => q.id === b.dataset.ate);
     mostrarConduites([destino]); irAte(destino);
-  });
-  card.querySelectorAll('[data-visao]').forEach(b => b.onclick = () => {
-    alternarVisao(pontos.find(q => q.id === b.dataset.visao));
-    b.textContent = `${visoes.has(b.dataset.visao) ? 'Esconder' : 'Ver'} campo de visão`;
   });
   const ir = document.getElementById('irForro');
   if (ir) ir.onclick = () => irAoForro(true);
