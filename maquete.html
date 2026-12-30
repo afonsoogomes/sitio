@@ -105,6 +105,12 @@
 -->
 <script type="application/json" id="pontos">
 [
+ {"id":"CAM1","tipo":"camera","comodo":"Área externa (canto da frente, à esquerda)","x":-1.85,"y":2.2,"z":11.46,"giro":135,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM2","tipo":"camera","comodo":"Área externa (canto da frente, à direita)","x":8.1,"y":2.2,"z":11.46,"giro":-135,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM3","tipo":"camera","comodo":"Área externa (canto dos fundos, à esquerda)","x":-1.85,"y":2.2,"z":-1.9,"giro":45,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM4","tipo":"camera","comodo":"Área externa (canto dos fundos, à direita)","x":8.1,"y":2.2,"z":-1.9,"giro":-45,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"I8","tipo":"interruptor","comodo":"Depósito","x":3.1,"y":1.2,"z":-1.2,"obs":"Na parede da porta, do lado de dentro"},
+ {"id":"CAM5","tipo":"camera","comodo":"Poste de entrada","x":0.12,"y":3.6,"z":27.04,"giro":135,"poste":true,"obs":"A instalar no poste de entrada, pegando a entrada e o sítio. Vai precisar de energia no poste"},
  {"id":"L1","tipo":"lampada","comodo":"Quarto superior esquerdo","x":1.15,"y":2.7,"z":1.28},
  {"id":"L2","tipo":"lampada","comodo":"Cozinha","x":4.58,"y":2.7,"z":1.31,"pendente":true},
  {"id":"L3","tipo":"lampada","comodo":"Banheiro 1","x":0.98,"y":2.7,"z":3.52},
@@ -147,7 +153,8 @@
 
  {"id":"I2","tipo":"interruptor","comodo":"Quarto superior esquerdo","x":1.86,"y":1.2,"z":2.8,"d2":[0,-0.2],"obs":"Na entrada do quarto, ao lado da porta. Fica atrás da beliche: afastar a cama para mexer"},
  {"id":"I3","tipo":"interruptor","comodo":"Banheiro 1","x":1.91,"y":1.1,"z":4.06},
- {"id":"I4","tipo":"interruptor","comodo":"Banheiro 2","x":1.04,"y":1.1,"z":5.31},
+ {"id":"I4","tipo":"interruptor","comodo":"Banheiro 2","x":1.04,"y":1.1,"z":5.31,"d2":[0,-0.2],"obs":"Tecla na mesma placa da tomada T16. Os fios vêm da T6","naPlaca":true},
+ {"id":"T16","tipo":"tomada","comodo":"Banheiro 2","x":1.04,"y":1.1,"z":5.31,"obs":"A instalar, na mesma placa do interruptor I4. Os fios vêm da T6","naPlaca":true},
  {"id":"I5","tipo":"interruptor","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.1,"z":5.51,"d2":[0,0.2],"obs":"Tecla deitada, na mesma placa das duas tomadas (T6)","naPlaca":true},
  {"id":"I6","tipo":"interruptor","modulos":3,"comodo":"Sala","x":5.39,"y":1.15,"z":3.0,"d2":[0,0.2],"obs":"À direita da passagem para a cozinha"},
  {"id":"I7","tipo":"interruptor","modulos":2,"comodo":"Sala","x":4.56,"y":1.15,"z":9.51,"obs":"Parede da janela, logo ao lado da janela"},
@@ -158,10 +165,11 @@
  {"id":"AC2","tipo":"ar","comodo":"Quarto inferior esquerdo","x":0.17,"y":2.4,"z":8.2,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
  {"id":"A1","tipo":"torneira","naMureta":true,"comodo":"Área externa (murinho, em frente ao canto da casa)","x":0,"y":0.42,"z":11.86,"obs":"Torneira preta simples, virada para fora da casa"},
  {"id":"A2","tipo":"torneira","branca":true,"comodo":"Cozinha","x":3.02,"y":1.3,"z":2.005,"obs":"Torneira branca de parede, com o registro preto, em cima da pia"},
- {"id":"Q1","tipo":"quadro","comodo":"Cozinha","x":4.24,"y":1.35,"z":0.10,"obs":"Entre o interruptor da bomba e o interruptor"},
+ {"id":"R1","tipo":"registro","comodo":"Área externa (parede lateral, entre as duas janelinhas)","x":-0.08,"y":1.75,"z":4.21,"obs":"Registro que controla se a água sobe para a caixa d'água ou não"},
+ {"id":"Q1","tipo":"quadro","comodo":"Depósito","x":1.45,"y":1.35,"z":-1.45,"obs":"Na parede comprida, um pouco depois da metade"},
  {"id":"I1","tipo":"interruptor","comodo":"Cozinha","x":4.46,"y":1.35,"z":0.1,"obs":"Caixa aberta, sem o interruptor, entre o quadro e a janela","semEspelho":true},
  {"id":"Q2","tipo":"quadro","comodo":"Sala","x":3.49,"y":1.45,"z":9.51,"horizontal":true,"obs":"Quadro de disjuntores branco, horizontal"},
- {"id":"B1","tipo":"bomba","comodo":"Cozinha","x":4.03,"y":1.5,"z":0.10,"obs":"Interruptor da bomba d'água, a 1,00 m do canto esquerdo da parede da janela"}
+ {"id":"B1","tipo":"bomba","comodo":"Depósito","x":1.15,"y":1.35,"z":-1.45,"obs":"Interruptor da bomba d'água, ao lado do quadro"}
 ]
 </script>
 
@@ -191,6 +199,7 @@
  {"de":"T1","para":"T2"},
  {"de":"T2","para":"T8","via":[[2.99,1.25,2.9]]},
  {"de":"T8","para":"T9","via":[[3.01,0.45,3.0]]},
+ {"de":"R1","cano":true,"texto":"sobe pela parede até a caixa d'água (caminho estimado)","via":[[0,1.75,4.21],[0,3.1,4.21],[0.3,3.1,4.85],[1.0,3.1,4.85]]},
  {"de":"A1","cano":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
 ]
 </script>
@@ -210,7 +219,9 @@ const TIPOS = {
   alcapao:     { nome: 'Acesso ao forro', cor: 0x2b2118, filtro: 'acesso' },
   caixa:       { nome: "Caixa d'água", cor: 0x203a7d, filtro: 'agua' },
   bomba:       { nome: "Interruptor da bomba d'água", cor: 0x00c21f, filtro: 'comando' },
-  torneira:    { nome: 'Torneira', cor: 0x222222, filtro: 'agua' }
+  torneira:    { nome: 'Torneira', cor: 0x222222, filtro: 'agua' },
+  registro:    { nome: 'Registro de água', cor: 0x0096c7, filtro: 'agua' },
+  camera:      { nome: 'Câmera', cor: 0x7b2cbf, filtro: 'seguranca' }
 };
 const SEM_BOCAL = 0xff6a00;
 const pontos = JSON.parse(document.getElementById('pontos').textContent);
@@ -595,6 +606,19 @@ telhado.add(paisagem);
   // palmeira pequena junto da porteira
   for (let i = 0; i < 12; i++) folha(CERCA + 0.5, 0.15 + (i % 3) * 0.12, -0.9, i * 2.4, 0.95, 0.09);
   naEntrada(antesDaEntrada);
+  // poste padrão de entrada de energia, logo depois da cerca (posição estimada pela foto)
+  const aco = fosco(0xaeb2b5), escuro = fosco(0x26282a), vidroCaixa = fosco(0x56626b);
+  const peca = (l, a, e, mat, x, y, z) => por(new THREE.BoxGeometry(l, a, e), mat, x, y, 27.2 + z);
+  peca(0.1, 5.1, 0.1, aco, 0, 2.4, 0);
+  peca(0.12, 0.07, 0.12, escuro, 0, 4.98, 0); // tampa do topo
+  peca(0.012, 0.3, 0.012, escuro, 0, 4.55, 0.11); // haste dos isoladores
+  for (const y of [4.45, 4.65]) {
+    por(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12), escuro, 0, y, 27.31);
+    peca(0.02, 0.02, 0.08, escuro, 0, y, 0.07);
+  }
+  peca(0.3, 0.42, 0.18, aco, 0, 1.45, 0.13); // caixa do medidor, virada para a rua
+  peca(0.22, 0.26, 0.01, vidroCaixa, 0, 1.49, 0.222);
+  peca(0.15, 0.1, 0.012, escuro, 0, 1.46, 0.228);
   // cerca lateral, do canto da cerca da frente para o fundo
   for (let z = -16; z < 24; z += 2.2) por(new THREE.CylinderGeometry(0.08, 0.09, 1.75, 10), tora, 21.75, 0.72, z);
   for (const y of [0.18, 0.4, 0.62, 0.84, 1.06, 1.28]) por(new THREE.BoxGeometry(0.01, 0.01, 42), tela, 21.75, y, 5);
@@ -874,6 +898,14 @@ function tomadaDeitada(g, y) {
   for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032, 0.002, tinta.preto, x, y + dy + 0.001, 0.015, 10);
 }
 const MODELOS = {
+  registro() {
+    // só o registro e a alavanca; o cano aparece ao clicar
+    const g = new THREE.Group(), latao = fosco(0xc9a227);
+    fio(g, [[0, -0.035, 0.018], [0, 0.035, 0.018]], latao, 0.046);
+    fio(g, [[0, 0, 0.018], [0, 0, 0.06]], latao, 0.022);
+    fio(g, [[-0.015, 0, 0.062], [0.07, 0, 0.062]], fosco(0x1f6fd1), 0.016);
+    return g;
+  },
   torneira(p) {
     // origem na face da parede ou mureta, bico para +z
     const g = new THREE.Group();
@@ -893,9 +925,9 @@ const MODELOS = {
   tomada(p) {
     const g = new THREE.Group(), n = p.modulos || 1;
     if (p.naPlaca) {
-      // placa dividida com um interruptor: ele em cima, as duas tomadas embaixo
+      // placa dividida com um interruptor: ele em cima, a tomada (ou as duas) embaixo
       placa4x2(g);
-      [0, -0.034].forEach(y => tomadaDeitada(g, y));
+      (n === 1 ? [-0.017] : [0, -0.034]).forEach(y => tomadaDeitada(g, y));
       return g;
     }
     // duas tomadas: uma em cima e outra embaixo, com o vão do meio vazio
@@ -915,6 +947,45 @@ const MODELOS = {
         tomadaDeitada(g, -0.034);
       }
     }
+    return g;
+  },
+  camera(p) { // Wi-Fi externa de duas lentes: a de cima fixa, a de baixo na cúpula preta que gira
+    const g = new THREE.Group();
+    const bola = (r, mat, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
+      m.position.set(x, y, z);
+      g.add(m);
+    };
+    const coluna = (r, h, mat, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), mat);
+      m.position.set(x, y, z);
+      g.add(m);
+    };
+    const lente = (y, z, r) => {
+      disco(g, r, 0.008, tinta.borda, 0, y, z, 16);
+      disco(g, r * 0.65, 0.012, tinta.preto, 0, y, z, 16);
+      for (const [dx, dy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) disco(g, 0.006, 0.01, tinta.luz, dx * (r + 0.012), y + dy * 0.014, z, 8);
+    };
+    if (p.poste) { // braço horizontal preso no poste, atrás da câmera
+      coluna(0.018, 0.17, tinta.branco, 0, 0.165, 0.14);
+      caixa(g, 0.035, 0.035, 0.19, tinta.branco, 0, 0.25, -0.05);
+      caixa(g, 0.07, 0.13, 0.018, tinta.branco, 0, 0.22, -0.055);
+    } else {
+      coluna(0.055, 0.015, tinta.branco, 0, 0.25, 0.14); // base presa na madeira do telhado
+      coluna(0.018, 0.17, tinta.branco, 0, 0.165, 0.14); // haste
+    }
+    coluna(0.07, 0.035, tinta.branco, 0, 0.065, 0.15);
+    caixa(g, 0.13, 0.075, 0.06, tinta.branco, 0, -0.025, 0.15);
+    caixa(g, 0.115, 0.062, 0.004, tinta.preto, 0, -0.018, 0.21);
+    lente(0.013, 0.213, 0.018);
+    coluna(0.074, 0.03, tinta.branco, 0, -0.04, 0.14);
+    bola(0.072, tinta.preto, 0, -0.085, 0.14);
+    lente(-0.09, 0.204, 0.022);
+    for (const x of [-0.085, 0.085]) {
+      coluna(0.009, 0.2, tinta.branco, x, 0.11, 0.11);
+      bola(0.011, tinta.branco, x, 0.21, 0.11);
+    }
+    for (const peca of g.children) peca.position.z -= 0.14; // centrada embaixo da haste
     return g;
   },
   interruptor(p) {
@@ -1061,7 +1132,7 @@ function naParede(p) {
   return { dx: melhor.x + nx * 0.012 - p.x, dz: melhor.z + nz * 0.012 - p.z, giro: Math.atan2(nx, nz) };
 }
 // tamanho na vista 3D e no passeio (um pouco maior que o real, para enxergar e tocar)
-const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], torneira: [1.6, 1.2], quadro: [1.2, 1], lampada: [1.9, 1.3] };
+const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], torneira: [1.6, 1.2], registro: [1.8, 1.3], quadro: [1.2, 1], lampada: [1.9, 1.3], camera: [1.5, 1.15] };
 
 // Móveis (conforme as fotos; medidas estimadas)
 // ficam num grupo próprio, para a camada poder esconder
@@ -1253,7 +1324,8 @@ const objetos = pontos.map(p => {
   }
   if (MODELOS[p.tipo]) {
     const modelo = MODELOS[p.tipo](p);
-    if (p.tipo !== 'lampada' && !p.naMureta) {
+    if (p.tipo === 'camera') modelo.rotation.y = p.giro * Math.PI / 180; // no telhado, virada para dentro
+    else if (p.tipo !== 'lampada' && !p.naMureta) {
       const w = naParede(p);
       modelo.position.set(w.dx, 0, w.dz);
       modelo.rotation.y = w.giro;
@@ -1470,7 +1542,8 @@ addEventListener('keyup', e => { if (e.key === 'Shift') teclas.delete('correr');
 // id = "filtro" do tipo em TIPOS; "moveis", "paisagem" e "telhado" não são pontos
 const CAMADAS = [
   ['Elétrica', [['lampada', 'Lâmpadas', '#f2c200'], ['tomada', 'Tomadas', '#e8102e'], ['comando', 'Interruptores e quadros', '#005a87'], ['acesso', 'Forro e fios soltos', '#12b886']]],
-  ['Água', [['agua', "Torneiras e caixa d'água", '#1f6fd1']]],
+  ['Segurança', [['seguranca', 'Câmeras', '#7b2cbf']]],
+  ['Água', [['agua', "Torneiras, registro e caixa d'água", '#1f6fd1']]],
   ['Casa', [['moveis', 'Móveis e louças', '#a9643a'], ['paisagem', 'Quintal e árvores', '#4c7a34'], ['telhado', 'Telhado', '#a8603a']]]
 ];
 const desligadas = new Set();
@@ -1492,6 +1565,7 @@ function aplicarCamadas() {
   moveis.visible = !desligadas.has('moveis');
   paisagem.visible = !desligadas.has('paisagem');
   rotuloCaixa.visible = !desligadas.has('agua'); // a marca some junto com a caixa d'água
+  for (const g of visoes.values()) g.visible = !desligadas.has('seguranca');
   mostrarConduites([]);
   desenharCamadas(); fecharCard(); desenhar();
 }
@@ -1646,6 +1720,53 @@ function irAte(p) {
   fecharCard(); desenhar();
 }
 
+// Campo de visão das câmeras. Abertura e alcance são estimativas: o anúncio não informa.
+const VISAO = { abertura: 90, alcance: 9 };
+const visoes = new Map(); // id da câmera -> desenho ligado
+// até onde a vista vai numa direção antes de bater numa parede da casa ou do depósito
+function ateParede(x, z, dx, dz) {
+  let d = VISAO.alcance;
+  for (const [eixo, pos, ini, fim] of PAREDES) {
+    const [o, v, ao, va] = eixo === 'x' ? [z, dz, x, dx] : [x, dx, z, dz];
+    const t = (pos - o) / v, onde = ao + va * t;
+    if (t > 0 && t < d && onde >= ini && onde <= fim) d = t;
+  }
+  return d;
+}
+function desenharVisao(p) {
+  const g = new THREE.Group(), meio = VISAO.abertura / 2 * Math.PI / 180, giro = p.giro * Math.PI / 180;
+  const noChao = (a, parte = 1) => {
+    const dx = Math.sin(a), dz = Math.cos(a), d = ateParede(p.x, p.z, dx, dz) * parte;
+    return new THREE.Vector3(p.x + dx * d, chao(p.z + dz * d) + 0.02, p.z + dz * d);
+  };
+  // área vista: um leque no chão, em anéis para acompanhar a ladeirinha
+  const N = 60, ANEIS = 12, pts = [], tri = [];
+  for (let i = 0; i <= N; i++)
+    for (let k = 0; k <= ANEIS; k++) pts.push(noChao(giro - meio + 2 * meio * i / N, k / ANEIS));
+  for (let i = 0; i < N; i++)
+    for (let k = 0; k < ANEIS; k++) {
+      const a = i * (ANEIS + 1) + k, b = a + ANEIS + 1;
+      tri.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  geo.setIndex(tri);
+  g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x9d4edd, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })));
+  const linha = (lista, opacity) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lista),
+    new THREE.LineBasicMaterial({ color: 0x7b2cbf, transparent: true, opacity })));
+  const lente = new THREE.Vector3(p.x, p.y - 0.1, p.z);
+  for (const a of [giro - meio, giro, giro + meio]) linha([lente, noChao(a)], 0.9);
+  linha(pts.filter((_, i) => i % (ANEIS + 1) === ANEIS), 0.9);
+  // contorno fraco: até onde dá para ver girando a câmera 360°
+  linha(Array.from({ length: 121 }, (_, i) => noChao(i / 120 * Math.PI * 2)), 0.35);
+  return g;
+}
+function alternarVisao(p) {
+  const ligada = visoes.get(p.id);
+  if (ligada) { casa.remove(ligada); visoes.delete(p.id); }
+  else { const g = desenharVisao(p); visoes.set(p.id, g); casa.add(g); }
+  desenhar();
+}
+
 // Card
 const card = document.getElementById('card');
 function fecharCard() { card.hidden = true; }
@@ -1661,7 +1782,8 @@ function abrirCard(lista, x, y) {
       ${p.tipo === 'tomada' || (p.tipo === 'interruptor' && !p.semEspelho) ? `<p><b>Na mesma placa:</b> ${p.modulos || 1} ${p.tipo === 'tomada' ? ((p.modulos || 1) > 1 ? 'tomadas' : 'tomada') : ((p.modulos || 1) > 1 ? 'teclas' : 'tecla')}</p>` : ''}
       <p><b>${p.tipo === 'caixa' || p.tipo === 'alcapao' ? 'Altura' : 'Altura sugerida'}:</b> ${p.y.toFixed(2).replace('.', ',')} m</p>
       <p><b>Observação:</b> ${obsDe(p)}</p>
-      ${ligacoesDe(p.id).map(c => c.cano ? '<p><b>Cano de água:</b> passa por baixo do piso até o canto da casa</p>' : c.outro.id === 'forro' ? '<p><b>Conduíte:</b> sobe para o forro</p>' : `<p><b>Conduíte:</b> leva para ${c.outro.id} (${c.outro.comodo})</p>
+      ${p.tipo === 'camera' ? `<button class="acao" data-visao="${p.id}">${visoes.has(p.id) ? 'Esconder' : 'Ver'} campo de visão</button>` : ''}
+      ${ligacoesDe(p.id).map(c => c.cano ? `<p><b>Cano de água:</b> ${c.texto || 'passa por baixo do piso até o canto da casa'}</p>` : c.outro.id === 'forro' ? '<p><b>Conduíte:</b> sobe para o forro</p>' : `<p><b>Conduíte:</b> leva para ${c.outro.id} (${c.outro.comodo})</p>
         <button class="acao" data-ate="${c.outro.id}">Ir até ${c.outro.id}</button>`).join('')}
     </section>`).join('') + (lista.some(p => p.tipo === 'alcapao') && !noForro ? '<button class="acao" id="irForro">⬆ Subir no forro</button>' : '');
   card.hidden = false;
@@ -1671,6 +1793,10 @@ function abrirCard(lista, x, y) {
   card.querySelectorAll('[data-ate]').forEach(b => b.onclick = () => {
     const destino = pontos.find(q => q.id === b.dataset.ate);
     mostrarConduites([destino]); irAte(destino);
+  });
+  card.querySelectorAll('[data-visao]').forEach(b => b.onclick = () => {
+    alternarVisao(pontos.find(q => q.id === b.dataset.visao));
+    b.textContent = `${visoes.has(b.dataset.visao) ? 'Esconder' : 'Ver'} campo de visão`;
   });
   const ir = document.getElementById('irForro');
   if (ir) ir.onclick = () => irAoForro(true);

@@ -7,7 +7,7 @@ No ar em https://sitio.afonso.tech
 
 - **Passeio** (padrão): arraste para olhar, use as setas ou WASD para andar.
 - **3D** e **Planta**: visão geral da casa.
-- **Camadas**: liga e desliga cada categoria (elétrica, água, móveis, quintal e árvores, telhado). Para criar outra, acrescente uma linha em `CAMADAS`.
+- **Camadas**: liga e desliga cada categoria (elétrica, segurança, água, móveis, quintal e árvores, telhado). Para criar outra, acrescente uma linha em `CAMADAS`.
 - Toque em um ponto para ver tipo, cômodo, altura e observação.
 
 Controles do passeio:
