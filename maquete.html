@@ -174,16 +174,23 @@
  {"de":"T10","para":"T3"},
  {"de":"T10","para":"I6","via":[[5.65,0.75,2.962],[5.39,0.85,2.962]]},
  {"de":"I6","para":"forro"},
- {"de":"T3","para":"forro"},
  {"de":"T11","para":"T15"},
  {"de":"T15","para":"T13","via":[[2.93,0.3,9.53]]},
  {"de":"T13","para":"T14","via":[[4.37,0.45,9.53]]},
  {"de":"T14","para":"forro"},
  {"de":"T12","para":"forro"},
  {"de":"T12","para":"C2"},
- {"de":"C2","para":"forro"},
+ {"de":"C1","para":"forro"},
  {"de":"I3","para":"forro"},
+ {"de":"I7","para":"forro"},
  {"de":"I4","para":"forro"},
+ {"de":"T6","para":"forro"},
+ {"de":"T6","para":"T5","via":[[1.85,0.45,5.462]]},
+ {"de":"T6","para":"I4","via":[[1.85,1.1,5.41],[1.04,1.1,5.41]]},
+ {"de":"T1","para":"forro"},
+ {"de":"T1","para":"T2"},
+ {"de":"T2","para":"T8","via":[[2.99,1.25,2.9]]},
+ {"de":"T8","para":"T9","via":[[3.01,0.45,3.0]]},
  {"de":"A1","cano":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
 ]
 </script>
@@ -1524,6 +1531,11 @@ limpaFundo.frustumCulled = false;
 limpaFundo.onBeforeRender = r => { r.state.buffers.depth.setMask(true); r.clearDepth(); };
 const matCano = new THREE.MeshLambertMaterial({ color: 0x9a5b34, emissive: 0x2a1508, transparent: true }); // PVC marrom
 const RAIO_CONDUITE = 0.018, GOMO = 0.016; // um pouco maior que o real, para dar para ver
+// depois dos conduítes, as caixas ligadas são redesenhadas por cima: ele entra e sai por dentro delas
+const limpaCaixas = limpaFundo.clone();
+limpaCaixas.renderOrder = 11;
+limpaCaixas.onBeforeRender = limpaFundo.onBeforeRender;
+const filaDeCima = new Map(); // material da caixa -> cópia que entra na fila dos conduítes
 function corrugado(nos, cano) {
   // cantos arredondados: conduíte não dobra em quina
   const caminho = new THREE.CurvePath();
@@ -1575,13 +1587,28 @@ function mostrarConduites(lista) {
     tubo.renderOrder = 10;
     destaque.add(limpaFundo, tubo);
   }
+  if (destaque.children.length) destaque.add(limpaCaixas);
+  for (const g of objetos) {
+    const ligada = destaque.children.length > 0 && ids.has(g.userData.id);
+    g.traverse(o => {
+      o.renderOrder = ligada ? 12 : 0;
+      if (!o.material) return;
+      // o conduíte é desenhado junto dos transparentes; a caixa precisa entrar na mesma fila para vir depois
+      const original = o.userData.original ||= o.material;
+      const naFila = m => {
+        if (!filaDeCima.has(m)) filaDeCima.set(m, Object.assign(m.clone(), { transparent: true }));
+        return filaDeCima.get(m);
+      };
+      o.material = !ligada ? original : Array.isArray(original) ? original.map(naFila) : naFila(original);
+    });
+  }
   transparenciaParedes();
   desenhar();
 }
 // com um conduíte aceso, só as paredes por onde ele passa ficam meio transparentes
 const vistas = new Map(); // material sólido -> versão transparente
 function transparenciaParedes() {
-  const pontosDoTubo = destaque.children.flatMap(m => m.geometry.parameters.path ? m.geometry.parameters.path.getSpacedPoints(200) : [])
+  const pontosDoTubo = destaque.children.flatMap(m => m.geometry.parameters?.path ? m.geometry.parameters.path.getSpacedPoints(200) : [])
     .filter(p => p.y > 0); // o que passa por baixo do piso não abre parede
   const caixaPeca = new THREE.Box3();
   casa.updateWorldMatrix(true, true);
