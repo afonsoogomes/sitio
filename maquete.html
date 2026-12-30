@@ -110,7 +110,7 @@
  {"id":"CAM3","tipo":"camera","comodo":"Área externa (canto dos fundos, à esquerda)","x":-1.85,"y":2.2,"z":-1.9,"giro":45,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
  {"id":"CAM4","tipo":"camera","comodo":"Área externa (canto dos fundos, à direita)","x":8.1,"y":2.2,"z":-1.9,"giro":-45,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
  {"id":"I8","tipo":"interruptor","comodo":"Depósito","x":3.1,"y":1.2,"z":-1.2,"obs":"Na parede da porta, do lado de dentro"},
- {"id":"CAM5","tipo":"camera","comodo":"Poste de entrada","x":0.12,"y":3.6,"z":27.04,"giro":135,"poste":true,"obs":"A instalar no poste de entrada, pegando a entrada e o sítio. Vai precisar de energia no poste"},
+ {"id":"CAM5","tipo":"camera","comodo":"Poste de entrada","x":-2.37,"y":3.6,"z":27.04,"giro":135,"poste":true,"obs":"A instalar no poste de entrada, pegando a entrada e o sítio. Vai precisar de energia no poste"},
  {"id":"L1","tipo":"lampada","comodo":"Quarto superior esquerdo","x":1.15,"y":2.7,"z":1.28},
  {"id":"L2","tipo":"lampada","comodo":"Cozinha","x":4.58,"y":2.7,"z":1.31,"pendente":true},
  {"id":"L3","tipo":"lampada","comodo":"Banheiro 1","x":0.98,"y":2.7,"z":3.52},
@@ -199,8 +199,9 @@
  {"de":"T1","para":"T2"},
  {"de":"T2","para":"T8","via":[[2.99,1.25,2.9]]},
  {"de":"T8","para":"T9","via":[[3.01,0.45,3.0]]},
+ {"de":"A2","cano":true,"texto":"vem de cima, por dentro da parede, e faz a curva até a torneira","emenda":{"eixo":"y","luvas":[[2.985,1.62,2.23]],"obs":"no trecho que desce para a torneira, visto com a parede aberta na obra da cozinha"},"via":[[2.985,1.3,2.23],[2.985,2.8,2.23]]},
  {"de":"R1","cano":true,"texto":"sobe pela parede até a caixa d'água (caminho estimado)","via":[[0,1.75,4.21],[0,3.1,4.21],[0.3,3.1,4.85],[1.0,3.1,4.85]]},
- {"de":"A1","cano":true,"emenda":{"z":10.5,"obs":"o pedreiro furou o cano ao bater um prego para prender a linha na hora de assentar o piso (posição estimada pelas fotos)"},"azul":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
+ {"de":"A1","cano":true,"emenda":{"eixo":"z","luvas":[[0,-0.1,10.33],[0,-0.1,10.67]],"obs":"o pedreiro furou o cano ao bater um prego para prender a linha na hora de assentar o piso (posição estimada pelas fotos)"},"azul":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
 ]
 </script>
 
@@ -569,14 +570,15 @@ telhado.add(paisagem);
     tubo([[x, -0.15, z], [x + 0.25, h * 0.55, z + 0.1], [x + 0.15, h, z]], 0.13, casca);
     for (let i = 0; i < 10; i++) folha(x + 0.15, h, z, i * Math.PI / 5 + x, 2.1, 0.28);
   }
-  // coqueiral no canto da cerca lateral (leste), à direita da casa
+  const LADO = 16, OUTRO_LADO = -9.75; // cercas laterais: mesma distância da varanda (estimada)
+  // coqueiral no canto da cerca lateral, à direita da casa
   for (const [x, z, h] of [[20.3, -13, 4.6], [17.6, -12, 3.8], [20.4, -8.5, 3.6], [18, -6.5, 5], [20.2, -3, 4.4], [17.2, -1, 3.5], [20.5, 2, 5], [18.3, 4.5, 4], [20.3, 8, 3.6], [15.8, -10, 4.2], [14.5, -13, 3.6]])
-    coqueiro(x, z, h);
+    coqueiro(LADO - (21.75 - x) * 0.6, z, h);
   // mangueira grande à direita da entrada
-  tubo([[18, -0.15, 22], [17.8, 1.5, 21.8], [17.5, 2.8, 22]], 0.35, casca);
+  tubo([[12.8, -0.15, 22], [12.6, 1.5, 21.8], [12.3, 2.8, 22]], 0.35, casca);
   for (let i = 0; i < 46; i++) {
     const a = i * 2.4, r = 0.4 + (i * 0.83) % 3.2;
-    por(copa, folhas[i % 3], 17.5 + Math.cos(a) * r, 2.6 + (i * 0.61) % 2.6, 22 + Math.sin(a) * r).scale.setScalar(0.75 + (i % 4) * 0.18);
+    por(copa, folhas[i % 3], 12.3 + Math.cos(a) * r * 0.75, 2.6 + (i * 0.61) % 2.6, 22 + Math.sin(a) * r).scale.setScalar(0.75 + (i % 4) * 0.18);
   }
 
   // A entrada é montada "de lado" e girada para a frente da casa (sul, onde fica a torneira):
@@ -589,7 +591,7 @@ telhado.add(paisagem);
   const antesDaEntrada = paisagem.children.length;
   // cerca de frente para a casa: mourões, tela sobre mureta baixa de concreto e a porteira aberta
   const CERCA = 22, concreto = fosco(0xa9aaa6);
-  for (const [de, ate] of [[-16, -5.75], [-1.85, 22]]) {
+  for (const [de, ate] of [[5.75 - LADO, -3.62], [0.28, 5.75 - OUTRO_LADO]]) {
     const n = Math.round((ate - de) / 2.2);
     for (let i = 0; i <= n; i++) por(new THREE.CylinderGeometry(0.08, 0.09, 1.75, 10), tora, CERCA, 0.72, de + i * (ate - de) / n);
     por(new THREE.BoxGeometry(0.14, 0.16, ate - de), concreto, CERCA, -0.06, (de + ate) / 2);
@@ -597,35 +599,37 @@ telhado.add(paisagem);
     for (let z = de; z < ate; z += 0.15) por(new THREE.BoxGeometry(0.008, 1.25, 0.008), tela, CERCA, 0.66, z);
   }
   // as duas folhas da porteira, abertas para dentro do sítio
-  for (const z of [-5.75, -1.85]) {
+  for (const z of [-3.62, 0.28]) {
     for (const x of [CERCA - 0.1, CERCA - 1.0, CERCA - 1.95]) por(new THREE.BoxGeometry(0.09, 1.3, 0.07), tora, x, 0.6, z);
     for (const y of [0.15, 0.55, 0.95]) por(new THREE.BoxGeometry(1.95, 0.08, 0.05), tora, CERCA - 1.02, y, z);
     const trava = por(new THREE.BoxGeometry(2.1, 0.08, 0.05), tora, CERCA - 1.02, 0.55, z);
     trava.rotation.z = 0.4;
   }
   // palmeira pequena junto da porteira
-  for (let i = 0; i < 12; i++) folha(CERCA + 0.5, 0.15 + (i % 3) * 0.12, -0.9, i * 2.4, 0.95, 0.09);
+  for (let i = 0; i < 12; i++) folha(CERCA + 0.5, 0.15 + (i % 3) * 0.12, 1.23, i * 2.4, 0.95, 0.09);
   naEntrada(antesDaEntrada);
   // poste padrão de entrada de energia, logo depois da cerca (posição estimada pela foto)
   const aco = fosco(0xaeb2b5), escuro = fosco(0x26282a), vidroCaixa = fosco(0x56626b);
-  const peca = (l, a, e, mat, x, y, z) => por(new THREE.BoxGeometry(l, a, e), mat, x, y, 27.2 + z);
+  const peca = (l, a, e, mat, x, y, z) => por(new THREE.BoxGeometry(l, a, e), mat, x - 2.49, y, 27.2 + z);
   peca(0.1, 5.1, 0.1, aco, 0, 2.4, 0);
   peca(0.12, 0.07, 0.12, escuro, 0, 4.98, 0); // tampa do topo
   peca(0.012, 0.3, 0.012, escuro, 0, 4.55, 0.11); // haste dos isoladores
   for (const y of [4.45, 4.65]) {
-    por(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12), escuro, 0, y, 27.31);
+    por(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 12), escuro, -2.49, y, 27.31);
     peca(0.02, 0.02, 0.08, escuro, 0, y, 0.07);
   }
   peca(0.3, 0.42, 0.18, aco, 0, 1.45, 0.13); // caixa do medidor, virada para a rua
   peca(0.22, 0.26, 0.01, vidroCaixa, 0, 1.49, 0.222);
   peca(0.15, 0.1, 0.012, escuro, 0, 1.46, 0.228);
-  // cerca lateral, do canto da cerca da frente para o fundo
-  for (let z = -16; z < 24; z += 2.2) por(new THREE.CylinderGeometry(0.08, 0.09, 1.75, 10), tora, 21.75, 0.72, z);
-  for (const y of [0.18, 0.4, 0.62, 0.84, 1.06, 1.28]) por(new THREE.BoxGeometry(0.01, 0.01, 42), tela, 21.75, y, 5);
-  for (let z = -16; z < 26; z += 0.15) por(new THREE.BoxGeometry(0.008, 1.25, 0.008), tela, 21.75, 0.66, z);
-  por(new THREE.BoxGeometry(0.14, 0.16, 42), concreto, 21.75, -0.06, 5);
+  // cercas laterais, dos cantos da cerca da frente para o fundo
+  for (const x of [LADO, OUTRO_LADO]) {
+    for (let z = -16; z < 24; z += 2.2) por(new THREE.CylinderGeometry(0.08, 0.09, 1.75, 10), tora, x, 0.72, z);
+    for (const y of [0.18, 0.4, 0.62, 0.84, 1.06, 1.28]) por(new THREE.BoxGeometry(0.01, 0.01, 42), tela, x, y, 5);
+    for (let z = -16; z < 26; z += 0.15) por(new THREE.BoxGeometry(0.008, 1.25, 0.008), tela, x, 0.66, z);
+    por(new THREE.BoxGeometry(0.14, 0.16, 42), concreto, x, -0.06, 5);
+  }
   // estrada de terra: vem pela rua, faz a curva, sobe a ladeirinha e passa pela porteira
-  const caminho = new THREE.CatmullRomCurve3([[-24, 37], [-6, 36.5], [3, 35.5], [8, 32.5], [9.5, 28.5], [9.5, 23], [9.5, 17]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const caminho = new THREE.CatmullRomCurve3([[-24, 37], [-6, 36.5], [1, 35.5], [5.9, 32.5], [7.4, 28.5], [7.4, 23], [7.4, 17]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
   function faixa(afasta, largura, y, cor) {
     const pts = [], n = 140;
     for (let i = 0; i <= n; i++) {
@@ -1676,14 +1680,12 @@ function mostrarConduites(lista) {
     const tubo = new THREE.Mesh(corrugado(nos, c.cano), c.cano ? (c.azul ? matCanoAzul : matCano) : matConduite);
     tubo.renderOrder = 10;
     destaque.add(limpaFundo, tubo);
-    if (c.emenda) { // as duas luvas do remendo, com o pedaço novo de cano entre elas
-      for (const dz of [-0.17, 0.17]) {
-        const luva = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.14, 4, 12), matLuva);
-        luva.rotation.x = Math.PI / 2;
-        luva.position.set(via[0].x, -0.1, c.emenda.z + dz);
-        luva.renderOrder = 10;
-        destaque.add(luva);
-      }
+    for (const pos of c.emenda?.luvas || []) { // luvas cinzas nos pontos remendados
+      const luva = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.14, 4, 12), matLuva);
+      if (c.emenda.eixo === 'z') luva.rotation.x = Math.PI / 2;
+      luva.position.set(...pos);
+      luva.renderOrder = 10;
+      destaque.add(luva);
     }
   }
   if (destaque.children.length) destaque.add(limpaCaixas);
