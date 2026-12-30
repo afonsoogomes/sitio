@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Maquete elétrica do sítio</title>
+<title>Maquete do sítio</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #e9ecef; font: 14px system-ui, sans-serif; color: #212529; }
@@ -103,8 +103,8 @@
 
  {"id":"F2","tipo":"fios","comodo":"Forro","x":2.2,"y":3.3,"z":4.1,"obs":"Fios soltos vistos no vídeo: um cabo claro pendurado do telhado e fios verdes sobre o forro. O eletricista precisa identificar e refazer em eletroduto"},
 
- {"id":"T1","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":0.8,"obs":"Tomada alta, ao lado do fogão","modulos":2},
- {"id":"T2","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.1,"z":1.8,"obs":"Tomada da pia, com tampa"},
+ {"id":"T1","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.25,"z":0.8,"obs":"Tomada alta, ao lado do fogão","modulos":2},
+ {"id":"T2","tipo":"tomada","comodo":"Cozinha","x":3.02,"y":1.25,"z":1.8,"obs":"Tomada da pia, com tampa"},
  {"id":"T3","tipo":"tomada","comodo":"Cozinha","x":5.65,"y":0.45,"z":2.8,"obs":"Embaixo, no mesmo ponto da tomada do lado da sala (T10)"},
  {"id":"T4","tipo":"tomada","comodo":"Quarto superior esquerdo","x":1.86,"y":0.65,"z":2.8,"obs":"Na entrada do quarto, abaixo do interruptor. Fica atrás da beliche: afastar a cama para mexer"},
  {"id":"T5","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.5,"y":0.45,"z":5.51,"obs":"Tomada baixa, com tampa"},
@@ -131,7 +131,8 @@
  {"id":"AC1","tipo":"ar","comodo":"Quarto superior esquerdo","x":0.17,"y":2.4,"z":1.95,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
 
  {"id":"AC2","tipo":"ar","comodo":"Quarto inferior esquerdo","x":0.17,"y":2.4,"z":8.2,"obs":"Ar-condicionado split. Pedir circuito e disjuntor próprios. A foto não mostra onde ele é ligado"},
- {"id":"A1","tipo":"torneira","comodo":"Área externa (murinho, em frente ao canto da casa)","x":0,"y":0.42,"z":11.86,"obs":"Torneira preta simples, virada para fora da casa"},
+ {"id":"A1","tipo":"torneira","naMureta":true,"comodo":"Área externa (murinho, em frente ao canto da casa)","x":0,"y":0.42,"z":11.86,"obs":"Torneira preta simples, virada para fora da casa"},
+ {"id":"A2","tipo":"torneira","branca":true,"comodo":"Cozinha","x":3.02,"y":1.3,"z":2.005,"obs":"Torneira branca de parede, com o registro preto, em cima da pia"},
  {"id":"Q1","tipo":"quadro","comodo":"Cozinha","x":4.24,"y":1.35,"z":0.10,"obs":"Entre o interruptor da bomba e o interruptor"},
  {"id":"I1","tipo":"interruptor","comodo":"Cozinha","x":4.46,"y":1.35,"z":0.1,"obs":"Caixa aberta, sem o interruptor, entre o quadro e a janela","semEspelho":true},
  {"id":"Q2","tipo":"quadro","comodo":"Sala","x":3.49,"y":1.45,"z":9.51,"horizontal":true,"obs":"Quadro de disjuntores branco, horizontal"},
@@ -146,7 +147,8 @@
 <script type="application/json" id="conduites">
 [
  {"de":"T10","para":"T3"},
- {"de":"T10","para":"forro"},
+ {"de":"T10","para":"I6","via":[[5.65,0.75,2.962],[5.39,0.85,2.962]]},
+ {"de":"I6","para":"forro"},
  {"de":"T3","para":"forro"},
  {"de":"T11","para":"T15"},
  {"de":"T15","para":"T13","via":[[2.93,0.3,9.53]]},
@@ -155,6 +157,8 @@
  {"de":"T12","para":"forro"},
  {"de":"T12","para":"C2"},
  {"de":"C2","para":"forro"},
+ {"de":"I3","para":"forro"},
+ {"de":"I4","para":"forro"},
  {"de":"A1","cano":true,"via":[[0,0.42,11.785],[0,-0.1,11.785],[0,-0.1,9.66]]}
 ]
 </script>
@@ -322,8 +326,10 @@ revestir('z', 1.955, 2.95, 4.24, branco, [[3.15, 3.85, 0, 2.1]]);
 const quarto = [[0, 1.2, azulejo(0xf4f4f0)], [1.2, 1.75, azulejo(0x7a5848)], [1.75, 2.05, azulejo(0xd8c29a)], [2.05, 2.8, azulejo(0x4a2c1d)]];
 revestir('z', 0.055, 4.34, 5.36, quarto, [[4.70, 5.04, 1.6, 2.0]]);
 revestir('x', 4.345, 0.05, 1.96, quarto);
-revestir('x', 5.355, 0.05, 1.96, quarto, [[0.17, 0.88, 0, 2.1]]);
-revestir('z', 1.955, 4.34, 5.36, quarto);
+// parede da porta (e da pia): branco embaixo e cinza em cima; parede do fundo toda cinza
+const cinza = azulejo(0xaaa59a);
+revestir('x', 5.355, 0.05, 1.96, [quarto[0], [1.2, 2.8, cinza]], [[0.17, 0.88, 0, 2.1]]);
+revestir('z', 1.955, 4.34, 5.36, [[0, 2.8, cinza]]);
 bloco(0.05, 1.96, 0, 0.012, 2.95, 4.24, fosco(0xdededa));
 bloco(0.05, 1.96, 0, 0.012, 4.34, 5.36, fosco(0x8b5e45));
 // Chuveiros (frios, sem ligação elétrica nas fotos)
@@ -569,9 +575,16 @@ function tomadaDeitada(g, y) {
   for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032, 0.002, tinta.preto, x, y + dy + 0.001, 0.015, 10);
 }
 const MODELOS = {
-  torneira() {
-    // torneira preta simples; origem na face da mureta, bico para +z
+  torneira(p) {
+    // origem na face da parede ou mureta, bico para +z
     const g = new THREE.Group();
+    if (p.branca) {
+      fio(g, [[0, 0, 0], [0, 0, 0.012]], tinta.porcelana, 0.026);
+      fio(g, [[0, 0, 0], [0, 0, 0.09], [0, -0.035, 0.14]], tinta.porcelana, 0.014);
+      fio(g, [[0, -0.03, 0.137], [0, -0.06, 0.15]], tinta.porcelana, 0.024);
+      fio(g, [[0, 0.008, 0.085], [0, 0.055, 0.085]], tinta.preto, 0.018);
+      return g;
+    }
     fio(g, [[0, 0, 0], [0, 0, 0.012]], tinta.preto, 0.026);
     fio(g, [[0, 0, 0], [0, 0, 0.07], [0, -0.01, 0.095], [0, -0.045, 0.1]], tinta.preto, 0.013);
     fio(g, [[0, 0, 0.055], [0, 0.038, 0.055]], tinta.preto, 0.008);
@@ -741,7 +754,8 @@ function pendenteDePalha(g) {
 // parede mais próxima de um ponto: devolve o lugar na face dela e para que lado a peça olha
 function naParede(p) {
   let melhor;
-  for (const [x1, x2, z1, z2] of obstaculos) {
+  for (const [x1, x2, z1, z2, movel] of obstaculos) {
+    if (movel) continue;
     const x = Math.max(x1, Math.min(p.x, x2)), z = Math.max(z1, Math.min(p.z, z2));
     const d = Math.hypot(p.x - x, p.z - z);
     if (d > 0 && (!melhor || d < melhor.d)) melhor = { x, z, d };
@@ -751,6 +765,132 @@ function naParede(p) {
 }
 // tamanho na vista 3D e no passeio (um pouco maior que o real, para enxergar e tocar)
 const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], torneira: [1.6, 1.2], quadro: [1.2, 1], lampada: [1.9, 1.3] };
+
+// Móveis (conforme as fotos; medidas estimadas)
+// cozinha, parede que divide com o quarto (face em x = 2,97): fogão no canto e armário da pia ao lado
+{
+  const porta = fosco(0xf2f1ec), madeira = fosco(0x9c6b3f), granito = fosco(0x1c1c1f), inox = fosco(0xb9bec4);
+  const preto = fosco(0x151515), vidroForno = fosco(0x2b2d31), botijao = fosco(0x1f5fa8), pano = fosco(0xb8323c), panoClaro = fosco(0xf0ece2);
+  const cilindro = (x, y, z, r, h, mat) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat);
+    m.position.set(x, y, z);
+    casa.add(m);
+    return m;
+  };
+  // armário: 3 portas e 3 gavetas, pés de madeira, encostado no canto (z = 2,85)
+  bloco(2.97, 3.48, 0.14, 0.82, 1.16, 2.85, porta);
+  for (let i = 0; i < 3; i++) bloco(3.48, 3.5, 0.15, 0.81, 2.845 - (i + 1) * 0.44, 2.845 - i * 0.44 - 0.006, porta);
+  for (let i = 0; i < 3; i++) bloco(3.48, 3.5, 0.15 + i * 0.225, 0.355 + i * 0.225, 1.165, 1.519, porta);
+  for (const x of [3.02, 3.43]) for (const z of [1.21, 2.8]) cilindro(x, 0.07, z, 0.022, 0.14, madeira);
+  bloco(2.97, 3.5, 0.82, 0.86, 1.16, 2.85, madeira);
+  // tampo de granito preto com a cuba de inox, do mesmo comprimento do armário
+  bloco(2.97, 3.53, 0.86, 0.9, 1.16, 2.85, granito);
+  bloco(2.97, 3.0, 0.9, 0.96, 1.16, 2.85, granito);
+  bloco(3.08, 3.43, 0.9, 0.903, 1.74, 2.27, inox);
+  bloco(3.11, 3.4, 0.903, 0.905, 1.77, 2.24, fosco(0x80868d));
+  // botijão de gás azul, entre o fogão e o armário
+  cilindro(3.2, 0.02, 0.945, 0.14, 0.04, botijao);
+  cilindro(3.2, 0.21, 0.945, 0.185, 0.34, botijao);
+  const topo = new THREE.Mesh(new THREE.SphereGeometry(0.185, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2), botijao);
+  topo.scale.y = 0.5;
+  topo.position.set(3.2, 0.38, 0.945);
+  casa.add(topo);
+  const alca = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.09, 24, 1, true), botijao.clone());
+  alca.material.side = THREE.DoubleSide;
+  alca.position.set(3.2, 0.5, 0.945);
+  casa.add(alca);
+  cilindro(3.2, 0.49, 0.945, 0.025, 0.06, inox);
+  // fogão preto de 4 bocas
+  bloco(2.97, 3.53, 0.16, 0.86, 0.07, 0.73, preto);
+  for (const x of [3.02, 3.48]) for (const z of [0.11, 0.69]) bloco(x - 0.025, x + 0.025, 0, 0.16, z - 0.025, z + 0.025, preto);
+  bloco(2.97, 3.56, 0.86, 0.9, 0.06, 0.74, preto);
+  for (const x of [3.13, 3.4]) for (const z of [0.25, 0.57]) {
+    cilindro(x, 0.91, z, 0.085, 0.015, inox);
+    cilindro(x, 0.925, z, 0.05, 0.025, preto);
+  }
+  bloco(3.53, 3.54, 0.26, 0.74, 0.13, 0.69, vidroForno);
+  bloco(3.56, 3.58, 0.72, 0.745, 0.15, 0.67, inox); // puxador do forno
+  bloco(3.575, 3.585, 0.45, 0.745, 0.2, 0.36, pano);
+  bloco(3.575, 3.585, 0.48, 0.745, 0.37, 0.55, panoClaro);
+  for (let i = 0; i < 5; i++) cilindro(3.565, 0.805, 0.17 + i * 0.12, 0.022, 0.03, inox).rotation.z = Math.PI / 2;
+  obstaculos.push([2.95, 3.58, 0.06, 0.74, true], [2.95, 3.53, 0.74, 2.85, true]);
+}
+
+// banheiro social: pia e espelho na parede norte (face z = 2,95), vaso e descarga na parede sul (z = 4,24)
+// sem bloquear a passagem: o banheiro é estreito e o boneco ficaria preso
+{
+  const louca = fosco(0xa9643a), loucaEscura = fosco(0x7e4524), plastico = fosco(0xecebe4), metal = fosco(0xb9bec4);
+  const espelho = fosco(0xaec3cc), preto = fosco(0x151515);
+  const peca = (geo, mat, x, y, z) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    casa.add(m);
+    return m;
+  };
+  const cil = (x, y, z, r1, r2, h, mat) => peca(new THREE.CylinderGeometry(r1, r2, h, 28), mat, x, y, z);
+  // pia de coluna com torneirinha
+  cil(1.35, 0.33, 3.09, 0.065, 0.085, 0.66, louca);
+  cil(1.35, 0.73, 3.17, 0.24, 0.13, 0.15, louca).scale.z = 0.85;
+  cil(1.35, 0.807, 3.19, 0.18, 0.18, 0.006, loucaEscura).scale.z = 0.75;
+  cil(1.35, 0.813, 3.19, 0.022, 0.022, 0.004, plastico);
+  bloco(1.335, 1.365, 0.82, 0.845, 2.99, 3.1, plastico);
+  cil(1.35, 0.87, 3.0, 0.02, 0.02, 0.05, preto);
+  // espelho com moldura branca e o rolo em cima
+  bloco(1.14, 1.56, 1.18, 1.7, 2.958, 3.0, plastico);
+  bloco(1.18, 1.52, 1.23, 1.65, 3.0, 3.004, espelho);
+  cil(1.3, 1.76, 3.01, 0.055, 0.055, 0.11, plastico);
+  // porta-toalha
+  bloco(0.62, 1.04, 1.515, 1.535, 3.01, 3.03, metal);
+  for (const x of [0.62, 1.04]) bloco(x - 0.02, x + 0.02, 1.49, 1.56, 2.958, 3.03, plastico);
+  // vaso
+  cil(1.1, 0.12, 3.99, 0.11, 0.13, 0.24, louca).scale.z = 1.2;
+  cil(1.1, 0.29, 3.93, 0.19, 0.12, 0.14, louca).scale.z = 1.25;
+  cil(1.1, 0.375, 3.93, 0.195, 0.195, 0.035, louca).scale.z = 1.25;
+  bloco(0.99, 1.21, 0.2, 0.36, 4.08, 4.2, louca);
+  // caixa de descarga na parede, com o cano até o vaso e a mangueira de água
+  bloco(0.93, 1.27, 1.42, 1.82, 4.09, 4.232, plastico);
+  bloco(1.075, 1.125, 0.34, 1.42, 4.18, 4.225, plastico);
+  peca(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[1.27, 1.77, 4.16], [1.4, 1.74, 4.15], [1.44, 1.63, 4.16], [1.55, 1.6, 4.16], [1.58, 1.6, 4.19], [1.58, 1.6, 4.235]]
+    .map(v => new THREE.Vector3(...v))), 20, 0.012, 8), plastico, 0, 0, 0);
+
+  // ponto de água de onde sai cada mangueira: canopla na parede e conexão
+  for (const [x, y, z, sentido] of [[1.58, 1.6, 4.235, -1], [1.1, 1.5, 4.35, 1]]) {
+    cil(x, y, z + sentido * 0.006, 0.04, 0.04, 0.012, plastico).rotation.x = Math.PI / 2;
+    cil(x, y, z + sentido * 0.028, 0.025, 0.025, 0.035, metal).rotation.x = Math.PI / 2;
+  }
+
+  // banheiro da suíte: vaso e descarga na parede norte (z = 4,35), pia e espelho na sul (z = 5,35)
+  const branca = fosco(0xe9e8e2), tampa = fosco(0xf4f3ee), lixeira = fosco(0x1b1c1e);
+  const cano = pts => peca(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(...v))), 24, 0.018, 8), plastico, 0, 0, 0);
+  // vaso
+  cil(1.52, 0.12, 4.6, 0.11, 0.13, 0.24, branca).scale.z = 1.2;
+  cil(1.52, 0.29, 4.66, 0.18, 0.12, 0.14, branca).scale.z = 1.25;
+  cil(1.52, 0.375, 4.66, 0.185, 0.185, 0.035, tampa).scale.z = 1.25;
+  bloco(1.41, 1.63, 0.2, 0.36, 4.36, 4.48, branca);
+  // caixa de descarga com o rolo em cima, cano até o vaso e mangueira
+  bloco(1.36, 1.68, 1.38, 1.76, 4.355, 4.5, plastico);
+  cano([[1.52, 1.4, 4.42], [1.52, 0.9, 4.39], [1.52, 0.42, 4.39], [1.52, 0.33, 4.45]]);
+  cano([[1.37, 1.68, 4.43], [1.24, 1.64, 4.45], [1.22, 1.47, 4.45], [1.13, 1.48, 4.44], [1.1, 1.5, 4.4], [1.1, 1.5, 4.35]]);
+  cil(1.45, 1.82, 4.43, 0.055, 0.055, 0.11, tampa);
+  // papeleira e lixeira no canto
+  cil(1.86, 0.65, 4.41, 0.05, 0.05, 0.1, tampa).rotation.z = Math.PI / 2;
+  cil(1.84, 0.14, 4.5, 0.09, 0.075, 0.28, lixeira);
+  // pia pequena presa na parede, com torneira e sifão
+  bloco(1.22, 1.72, 0.72, 0.82, 5.08, 5.355, branca);
+  bloco(1.34, 1.69, 0.82, 0.822, 5.11, 5.31, fosco(0xc9c8c2));
+  cil(1.28, 0.87, 5.29, 0.02, 0.022, 0.1, tampa);
+  bloco(1.265, 1.295, 0.9, 0.92, 5.18, 5.29, tampa);
+  cano([[1.5, 0.72, 5.22], [1.5, 0.52, 5.22], [1.54, 0.45, 5.25], [1.6, 0.47, 5.35]]);
+  // espelho com moldura branca e o copo de escovas em cima
+  bloco(1.25, 1.69, 1.2, 1.72, 5.27, 5.355, plastico);
+  bloco(1.29, 1.65, 1.25, 1.67, 5.266, 5.27, espelho);
+  cil(1.55, 1.79, 5.31, 0.045, 0.038, 0.13, tampa);
+  bloco(1.54, 1.55, 1.8, 1.92, 5.305, 5.315, fosco(0xc43d5a));
+  bloco(1.565, 1.575, 1.8, 1.9, 5.32, 5.33, fosco(0x2a7fb8));
+  // porta-toalha na parede do fundo (x = 1,96)
+  bloco(1.9, 1.92, 1.355, 1.375, 4.6, 5.1, metal);
+  for (const z of [4.6, 5.1]) bloco(1.9, 1.952, 1.33, 1.4, z - 0.02, z + 0.02, plastico);
+}
 
 // Pontos elétricos
 const objetos = pontos.map(p => {
@@ -790,7 +930,7 @@ const objetos = pontos.map(p => {
   }
   if (MODELOS[p.tipo]) {
     const modelo = MODELOS[p.tipo](p);
-    if (p.tipo !== 'lampada' && p.tipo !== 'torneira') {
+    if (p.tipo !== 'lampada' && !p.naMureta) {
       const w = naParede(p);
       modelo.position.set(w.dx, 0, w.dz);
       modelo.rotation.y = w.giro;
@@ -1062,7 +1202,7 @@ function corrugado(nos, cano) {
 const ligacoesDe = id => conduites.filter(c => c.de === id || c.para === id)
   .map(c => ({ ...c, outro: c.cano ? { id: 'cano' } : c.para === 'forro' ? { id: 'forro' } : pontos.find(q => q.id === (c.de === id ? c.para : c.de)) }))
   .filter(c => c.outro);
-const naFace = p => { if (p.tipo === 'torneira') return new THREE.Vector3(p.x, p.y, p.z); const w = naParede(p); return new THREE.Vector3(p.x + w.dx, p.y, p.z + w.dz); };
+const naFace = p => { if (p.naMureta) return new THREE.Vector3(p.x, p.y, p.z); const w = naParede(p); return new THREE.Vector3(p.x + w.dx, p.y, p.z + w.dz); };
 function mostrarConduites(lista) {
   destaque.clear();
   const ids = new Set(lista.map(p => p.id)), feitas = new Set();

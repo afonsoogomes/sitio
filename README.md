@@ -1,6 +1,6 @@
-# Maquete elétrica do sítio
+# Maquete do sítio
 
-Maquete 3D em corte da casa, para orientar a troca da fiação elétrica.
+Maquete 3D em corte da casa, o projeto geral do sítio: planta, elétrica, hidráulica, móveis e o que mais vier.
 No ar em https://sitio.afonso.tech
 
 ## Como usar
@@ -18,7 +18,7 @@ Controles do passeio:
 
 ## Como editar
 
-Tudo está em `maquete-eletrica.html`. Os pontos elétricos ficam na lista JSON
+Tudo está em `maquete.html`. Os pontos elétricos ficam na lista JSON
 `pontos`, no começo do arquivo. Em tomadas e interruptores, `"modulos": 2`
 indica duas tomadas ou duas teclas na mesma placa.
 
@@ -32,6 +32,6 @@ Para testar no computador:
 python3 -m http.server 8765
 ```
 
-Depois abra http://localhost:8765/maquete-eletrica.html
+Depois abra http://localhost:8765/maquete.html
 
 As medidas e posições são estimativas feitas a partir de fotos. Confira no local.
