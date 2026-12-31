@@ -713,12 +713,22 @@ for (const [x, z] of [-2.17, 8.42].flatMap(x => [-2.22, 1.4, 5.0, 8.4, 11.78].ma
   obstaculos.push([x - 0.09, x + 0.09, z - 0.09, z + 0.09]);
 }
 const chao = z => -0.7 * Math.max(0, Math.min(1, (z - 26.6) / 5)); // a rua é mais baixa que o sítio
-{ // terreiro de areia
+{ // terreiro de grama básica: rala e quase lisa; o desenho cobre 3x3 m
+  const texGrama = textura(256, 256, g => {
+    const sorte = sorteio(1234);
+    g.fillStyle = '#7d9150'; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1400; i++) { // só um salpicado curto, sem manchas
+      g.fillStyle = ['#70854a', '#89995a', '#94925f'][i % 3];
+      g.fillRect(sorte() * 254, sorte() * 252, 2, 2 + sorte() * 2);
+    }
+  });
+  texGrama.repeat.set(54 / 3, 72 / 3);
+  texGrama.anisotropy = 8;
   const geo = new THREE.PlaneGeometry(54, 72, 1, 144).rotateX(-Math.PI / 2).translate(3, 0, 12);
   const v = geo.attributes.position;
   for (let i = 0; i < v.count; i++) v.setY(i, chao(v.getZ(i)) - 0.13);
   geo.computeVertexNormals();
-  telhado.add(new THREE.Mesh(geo, fosco(0xb39f73)));
+  telhado.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texGrama })));
 }
 
 // Quintal conforme a foto da frente; posições estimadas. Fica junto do telhado e do terreiro.
@@ -835,8 +845,8 @@ casa.add(cercas);
     por(new THREE.BoxGeometry(0.14, 0.16, 42), concreto, x, -0.06, 5);
   }
   paisagem.children.slice(antesDoPoste).forEach(m => cercas.add(m));
-  // estrada de terra: vem pela rua, faz a curva, sobe a ladeirinha e passa pela porteira
-  const caminho = new THREE.CatmullRomCurve3([[-24, 37], [-6, 36.5], [1, 35.5], [5.9, 32.5], [7.4, 28.5], [7.4, 23], [7.4, 17]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  // estrada de terra: vem pela rua, faz a curva, sobe a ladeirinha e acaba logo depois da porteira
+  const caminho = new THREE.CatmullRomCurve3([[-24, 37], [-6, 36.5], [1, 35.5], [5.9, 32.5], [7.4, 28.5], [7.4, 26], [7.4, 24]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
   function faixa(afasta, largura, y, cor) {
     const pts = [], n = 140;
     for (let i = 0; i <= n; i++) {
