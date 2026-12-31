@@ -480,12 +480,6 @@ function revestir(eixo, face, ini, fim, faixas, furos = []) {
     }
   }
 }
-// Banheiro 1 (social): azulejo branco até meia parede
-const branco = [[0, 0.95, azulejo(0xf4f4f0)]];
-revestir('z', 0.055, 2.95, 4.24, branco);
-revestir('x', 2.955, 0.05, 1.96, branco);
-revestir('x', 4.235, 0.05, 1.96, branco);
-revestir('z', 1.955, 2.95, 4.24, branco, [[3.15, 3.85, 0, 2.1]]);
 // Banheiro 2 (suíte): peças desenhadas conforme as fotos
 function sorteio(n) { return () => (n = (n * 16807) % 2147483647) / 2147483647; } // sempre o mesmo desenho
 function manchado(g, larg, alt, fundo, claro, escuro, quantos, semente) {
@@ -533,6 +527,31 @@ revestir('x', 4.345, 0.05, 1.96, suite);
 // parede da porta (e da pia): branco embaixo e cinza em cima; parede do fundo toda cinza
 revestir('x', 5.355, 0.05, 1.96, [suite[0], [1.35, 2.8, cinzaSuite]], [[0.17, 0.88, 0, 2.1]]);
 revestir('z', 1.955, 4.34, 5.36, [[0, 2.8, cinzaSuite]]);
+// Banheiro 1 (social), conforme a foto: azulejo branco até meia parede, marmorizado na parede da pia e tinta creme em cima
+function marmore(g, larg, alt, semente, quantos) { // veios acinzentados
+  const sorte = sorteio(semente);
+  g.strokeStyle = 'rgba(128,120,112,0.4)'; g.lineWidth = 1.5;
+  for (let i = 0; i < quantos; i++) {
+    let x = sorte() * larg, y = sorte() * alt;
+    g.beginPath(); g.moveTo(x, y);
+    for (let j = 0; j < 6; j++) g.lineTo(x += sorte() * 30 - 13, y += sorte() * 28 - 14);
+    g.stroke();
+  }
+}
+const brancoSocial = estampa(0.25, 0.19, 200, 152, g => { g.fillStyle = '#eeede8'; g.fillRect(0, 0, 200, 152); rejunte(g, 200, 152, '#a9a59c'); });
+const marmoreSocial = estampa(0.4, 0.5, 320, 400, g => {
+  g.fillStyle = '#dedcd6'; g.fillRect(0, 0, 320, 400);
+  marmore(g, 320, 400, 83, 40);
+  for (const x of [0, 160]) for (const y of [0, 200]) { g.save(); g.translate(x, y); rejunte(g, 160, 200, '#a19c93'); g.restore(); }
+});
+const tintaSocial = clarear(azulejo(0xefdaa8));
+const ALTO = 1.14; // seis fiadas
+const social = [[0, ALTO, brancoSocial], [ALTO, 2.8, tintaSocial]];
+revestir('z', 0.055, 2.95, 4.24, social);
+revestir('x', 4.235, 0.05, 1.96, social);
+revestir('z', 1.955, 2.95, 4.24, social, [[3.15, 3.85, 0, 2.1]]);
+revestir('x', 2.955, 0.05, 0.3, social);
+revestir('x', 2.955, 0.3, 1.96, [[0, ALTO, marmoreSocial], social[1]]);
 // Quartos: barrado marrom até o peitoril, filete verde-escuro e creme em cima (conforme o vídeo)
 const pintura = [[0, 1.0, azulejo(0xc27a58)], [1.0, 1.04, azulejo(0x4d5a33)], [1.04, 2.8, clarear(azulejo(0xefdaa8))]];
 // quarto do forro
@@ -572,7 +591,14 @@ revestir('x', 9.555, 2.825, 6.195, creme, [[4.78, 5.89, 0.55, 2.1]]);
 revestir('z', 2.825, 5.41, 9.56, creme);
 revestir('x', 5.355, 2.065, 2.825, creme, [[2.05, 2.75, 0, 2.1]]);
 revestir('z', 2.065, 2.95, 5.36, creme, [[3.15, 3.85, 0, 2.1]]);
-bloco(0.05, 1.96, 0, 0.012, 2.95, 4.24, fosco(0xdededa));
+const texSocial = textura(400, 400, g => { // piso claro marmorizado em peças de 20x20
+  g.fillStyle = '#d6d3cb'; g.fillRect(0, 0, 400, 400);
+  marmore(g, 400, 400, 97, 60);
+  for (const x of [0, 200]) for (const y of [0, 200]) { g.save(); g.translate(x, y); rejunte(g, 200, 200, '#8f897f'); g.restore(); }
+});
+const matPisoSocial = new THREE.MeshLambertMaterial({ map: texSocial });
+matPisoSocial.userData.peca = [0.4, 0.4];
+medirPecas(bloco(0.05, 1.96, 0, 0.012, 2.95, 4.24, matPisoSocial), 'x', 'z');
 // piso da suíte: peças pequenas claras, marmorizadas, com rejunte escuro
 const texSuite = textura(384, 480, g => {
   const sorte = sorteio(67);
