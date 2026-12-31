@@ -277,7 +277,9 @@ const PAREDES = [
 const matParede = vidro(0x6c757d, 0.22), matTopo = new THREE.LineBasicMaterial({ color: 0x343a40 });
 const matJanela = vidro(0x4dabf7, 0.45), matBatente = fosco(0x8a5a2b);
 // pintura creme do lado de fora (cor conforme a foto); só aparece no passeio
-const matPintura = fosco(0xe8d29c);
+// creme claro: um pouco de luz própria para a sombra não escurecer a tinta
+const clarear = m => { m.emissive.copy(m.color).multiplyScalar(0.2); return m; };
+const matPintura = clarear(fosco(0xefdaa8));
 matPintura.visible = false;
 
 const muros = [], obstaculos = [];
@@ -395,7 +397,7 @@ const cinza = azulejo(0xaaa59a);
 revestir('x', 5.355, 0.05, 1.96, [quarto[0], [1.2, 2.8, cinza]], [[0.17, 0.88, 0, 2.1]]);
 revestir('z', 1.955, 4.34, 5.36, [[0, 2.8, cinza]]);
 // Quartos: barrado marrom até o peitoril, filete verde-escuro e creme em cima (conforme o vídeo)
-const pintura = [[0, 1.0, azulejo(0xc27a58)], [1.0, 1.04, azulejo(0x4d5a33)], [1.04, 2.8, azulejo(0xf2e0a4)]];
+const pintura = [[0, 1.0, azulejo(0xc27a58)], [1.0, 1.04, azulejo(0x4d5a33)], [1.04, 2.8, clarear(azulejo(0xefdaa8))]];
 // quarto do forro
 revestir('z', 0.055, 0.05, 2.85, pintura, [[0.20, 1.15, 1.0, 2.3]]);
 revestir('x', 0.055, 0.05, 2.87, pintura);
@@ -408,7 +410,7 @@ revestir('z', 2.715, 5.46, 9.56, pinturaGesso);
 revestir('x', 5.465, 0.05, 2.72, pinturaGesso, [[0.17, 0.88, 0, 2.1], [2.05, 2.75, 0, 2.1]]);
 revestir('x', 9.555, 0.05, 2.72, pinturaGesso, [[1.02, 2.22, 0.9, 2.0]]);
 // Sala, cozinha e corredor: creme liso, a mesma cor de fora
-const creme = [[0, 2.8, azulejo(0xe8d29c)]];
+const creme = [[0, 2.8, clarear(azulejo(0xefdaa8))]];
 // cozinha
 revestir('x', 0.055, 2.975, 6.195, creme, [[4.58, 5.68, 0.9, 2.0]]);
 revestir('z', 2.975, 0.05, 2.85, creme);
@@ -508,7 +510,7 @@ quatroAguas([-2.45, 8.7, -2.5, 12.06], 2.35, [0, 6.25, 0, 9.61], 2.92);
 quatroAguas([-0.75, 7.0, -0.75, 10.36], 3.12, [3.12, 3.13, 2.9, 6.7], 4.2);
 cumeeira([3.125, 4.22, 2.9], [3.125, 4.22, 6.7]);
 // faixa de parede entre os dois telhados
-const matFaixa = fosco(0xe8d29c);
+const matFaixa = clarear(fosco(0xefdaa8));
 for (const [x1, x2, z1, z2] of [[-0.05, 6.3, -0.05, 0.05], [-0.05, 6.3, 9.56, 9.66], [-0.05, 0.05, 0, 9.61], [6.2, 6.3, 0, 9.61]])
   muros.push(bloco(x1, x2, 2.8, 3.29, z1, z2, matFaixa, telhado));
 // esteios de madeira da varanda, sobre a mureta
@@ -1797,10 +1799,6 @@ const matCano = new THREE.MeshLambertMaterial({ color: 0x9a5b34, emissive: 0x2a1
 const matCanoAzul = new THREE.MeshLambertMaterial({ color: 0x2ea8e0, emissive: 0x0b3a55, transparent: true });
 const matLuva = new THREE.MeshLambertMaterial({ color: 0x9a9da0, emissive: 0x2c2e30, transparent: true }); // remendo cinza
 const RAIO_CONDUITE = 0.018, GOMO = 0.016; // um pouco maior que o real, para dar para ver
-// depois dos conduítes, as caixas ligadas são redesenhadas por cima: ele entra e sai por dentro delas
-const limpaCaixas = limpaFundo.clone();
-limpaCaixas.renderOrder = 11;
-limpaCaixas.onBeforeRender = limpaFundo.onBeforeRender;
 const filaDeCima = new Map(); // material da caixa -> cópia que entra na fila dos conduítes
 function corrugado(nos, cano) {
   // cantos arredondados: conduíte não dobra em quina
@@ -1956,14 +1954,11 @@ function mostrarConduites(lista) {
     caixinha.renderOrder = 10;
     destaque.add(limpaFundo, caixinha);
   }
-  if (destaque.children.length) destaque.add(limpaCaixas);
   for (const g of objetos) {
     const ligada = destaque.children.length > 0 && ids.has(g.userData.id);
-    // placa com caixinha é desenhada junto dela e do conduíte, para um esconder o outro conforme o ângulo
-    const comCaixinha = temCaixinha(g.userData);
     g.traverse(o => {
-      // num Group o renderOrder manda no grupo todo, por isso nos com caixinha ele fica em zero
-      o.renderOrder = !ligada ? 0 : !comCaixinha ? 12 : o.isGroup ? 0 : 10;
+      // mesma passada dos conduítes; num Group o renderOrder manda no grupo todo, por isso fica em zero
+      o.renderOrder = ligada && !o.isGroup ? 10 : 0;
       if (!o.material) return;
       // o conduíte é desenhado junto dos transparentes; a caixa precisa entrar na mesma fila para vir depois
       const original = o.userData.original ||= o.material;
@@ -1977,8 +1972,11 @@ function mostrarConduites(lista) {
   transparenciaParedes();
   desenhar();
 }
-// com um conduíte aceso, só as paredes por onde ele passa ficam meio transparentes
+// com um conduíte ou cano aceso, só as paredes por onde ele passa ficam meio transparentes
 const vistas = new Map(); // material sólido -> versão transparente
+// as outras paredes são repintadas só na profundidade, depois da limpeza: continuam escondendo o que está atrás
+const tapas = new THREE.Group(), matTapa = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true });
+cena.add(tapas);
 function transparenciaParedes() {
   const pontosDoTubo = destaque.children.flatMap(m => !m.userData.fio && m.geometry.parameters?.path ? m.geometry.parameters.path.getSpacedPoints(200) : [])
     .filter(p => p.y > 0); // o que passa por baixo do piso não abre parede
@@ -1997,7 +1995,7 @@ function transparenciaParedes() {
   };
   casa.traverse(m => {
     const solido = m.userData.solido || m.material;
-    if (!m.isMesh || (solido !== matParede && solido !== matMureta && !matRevest.includes(solido))) return;
+    if (!m.isMesh || ![matParede, matMureta, matPintura, matFaixa, ...matRevest].includes(solido)) return;
     m.userData.solido = solido;
     if (modo !== 'andar' || !envolvida(m)) { m.material = solido; return; }
     if (!vistas.has(solido)) vistas.set(solido, solido.clone());
@@ -2007,6 +2005,16 @@ function transparenciaParedes() {
     vista.transparent = true;
     vista.depthWrite = false;
     m.material = vista;
+  });
+  tapas.clear();
+  if (modo !== 'andar' || !pontosDoTubo.length) return;
+  casa.traverseVisible(m => {
+    if (!m.isMesh || m.material !== m.userData.solido || !m.material.visible) return;
+    const tapa = new THREE.Mesh(m.geometry, matTapa);
+    tapa.matrixAutoUpdate = false;
+    tapa.matrix.copy(m.matrixWorld);
+    tapa.renderOrder = 9.5; // entre a limpeza (9) e os conduítes (10)
+    tapas.add(tapa);
   });
 }
 // leva o boneco para a frente da outra ponta
