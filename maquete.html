@@ -350,6 +350,11 @@ for (const linha of PAREDES) {
   if (fim > cursor) parede(cursor, fim, 0, alto);
 }
 
+// cantos de fora: as paredes param no eixo uma da outra e sobrava uma fresta de 5 cm sem pintura
+for (const [x, z, sx, sz, h] of [[0, 0, -1, -1, 2.8], [6.25, 0, 1, -1, 2.8], [0, 9.61, -1, 1, 2.8], [6.25, 9.61, 1, 1, 2.8],
+  [0, -1.55, -1, -1, 2.54], [3.2, -1.55, 1, -1, 2.54]]) // os dois últimos são os do fundo do depósito
+  bloco(Math.min(x, x + sx * 0.053), Math.max(x, x + sx * 0.053), 0, h, Math.min(z, z + sz * 0.053), Math.max(z, z + sz * 0.053), matPintura);
+
 // Banheiros: piso, revestimento das paredes e chuveiros (conforme as fotos)
 const matRevest = [];
 function azulejo(cor) {
