@@ -60,6 +60,34 @@
   #card .acao { margin-top: 10px; width: 100%; }
   .andando #ajuda { display: block; }
   .andando #legenda { display: none !important; }
+  #dori { position: fixed; right: 8px; top: 64px; background: #ffffffed; border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.35; max-width: 270px; max-height: calc(100vh - 80px); overflow: auto; }
+  #dori hr { border: 0; border-top: 1px solid #dee2e6; margin: 8px 0 6px; }
+  #dori .botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #dori button, #vista button { font: inherit; border: 1px solid #ced4da; background: #fff; border-radius: 6px; padding: 5px 8px; cursor: pointer; }
+  #dori #cftv small { display: inline; }
+  #vista { position: fixed; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: min(520px, calc(100vw - 16px)); z-index: 5; font-size: 12px; }
+  #vista[hidden], #vista label[hidden] { display: none; }
+  body:has(#vista:not([hidden])) :is(#legenda, #ajuda) { display: none !important; }
+  body.limpo > :not(canvas, #vista, #resposta, script) { display: none !important; }
+  body.limpo #vista.cheia { left: 0; bottom: 0; top: 0; width: 100vw; }
+  body.limpo #vista.cheia header, body.limpo #vista.cheia label { display: none; }
+  body.limpo #vista.cheia #vistaQuadro { height: 100vh; aspect-ratio: auto; border: 0; }
+  body.andando #dori { max-height: max(180px, calc(100vh - 380px)); } /* não cobre os botões de andar */
+  body.andando:has(#vista:not([hidden])) #vista { bottom: auto; top: 64px; }
+  @media (max-width: 600px) { #dori { left: 8px; max-width: none; top: auto; bottom: 8px; max-height: 38vh; } body:has(#vista:not([hidden])) #vista { bottom: auto; top: 60px; } }
+  #vista header, #vista label { display: flex; align-items: center; gap: 6px; background: #fff; padding: 5px 8px; }
+  #vista header { border-radius: 8px 8px 0 0; }
+  #vista header b { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #vista button.ativo { background: #212529; color: #fff; }
+  #vista input { flex: 1; }
+  #vistaQuadro { aspect-ratio: 16 / 9; border: 2px solid #fff; }
+  #dori[hidden] { display: none; }
+  #dori table { border-collapse: collapse; margin: 4px 0; }
+  #dori td, #dori th { padding: 2px 0 2px 8px; text-align: right; white-space: nowrap; vertical-align: top; }
+  #dori td:first-child { text-align: left; padding-left: 0; }
+  #dori i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+  #dori small { display: block; color: #6c757d; }
+  #dori td small { margin-left: 16px; }
   @media (max-width: 600px) {
     .andando #card { top: 130px !important; bottom: auto !important; }
     #card { left: 8px !important; right: 8px; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom)); width: auto; max-height: 42vh; }
@@ -87,6 +115,13 @@
   <div id="camadas" hidden></div>
 </div>
 <div id="legenda"></div>
+<div id="dori" hidden></div>
+<div id="vista" hidden>
+  <header><b id="vistaNome"></b><button data-lente="fixa">Fixa</button><button data-lente="gira">Gira</button><button id="vistaFechar" aria-label="Fechar">✕</button></header>
+  <div id="vistaQuadro"></div>
+  <label>Girar <input id="vistaGiro" type="range" min="-177" max="177"></label>
+  <label>Inclinar <input id="vistaTilt" type="range" min="-90" max="0"></label>
+</div>
 <div id="card" hidden></div>
 <button id="subir" hidden></button>
 <div id="acoes"></div>
@@ -105,10 +140,10 @@
 -->
 <script type="application/json" id="pontos">
 [
- {"id":"CAM1","tipo":"camera","comodo":"Área externa (canto da frente, à esquerda)","x":-1.85,"y":2.2,"z":11.46,"giro":135,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
- {"id":"CAM2","tipo":"camera","comodo":"Área externa (canto da frente, à direita)","x":8.1,"y":2.2,"z":11.46,"giro":-135,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
- {"id":"CAM3","tipo":"camera","comodo":"Área externa (canto dos fundos, à esquerda)","x":-1.85,"y":2.2,"z":-1.9,"giro":45,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
- {"id":"CAM4","tipo":"camera","comodo":"Área externa (canto dos fundos, à direita)","x":8.1,"y":2.2,"z":-1.9,"giro":-45,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM1","tipo":"camera","comodo":"Área externa (canto da frente, à esquerda)","x":-1.85,"y":2.2,"z":11.46,"giro":135,"obs":"A instalar. Modelo A28: lente fixa (contorno roxo) e lente que gira 355° na horizontal e 90° na vertical (contorno laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM2","tipo":"camera","comodo":"Área externa (canto da frente, à direita)","x":8.1,"y":2.2,"z":11.46,"giro":-135,"obs":"A instalar. Modelo A28: lente fixa (contorno roxo) e lente que gira 355° na horizontal e 90° na vertical (contorno laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM3","tipo":"camera","comodo":"Área externa (canto dos fundos, à esquerda)","x":-1.85,"y":2.2,"z":-1.9,"giro":45,"obs":"A instalar. Modelo A28: lente fixa (contorno roxo) e lente que gira 355° na horizontal e 90° na vertical (contorno laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM4","tipo":"camera","comodo":"Área externa (canto dos fundos, à direita)","x":8.1,"y":2.2,"z":-1.9,"giro":-45,"obs":"A instalar. Modelo A28: lente fixa (contorno roxo) e lente que gira 355° na horizontal e 90° na vertical (contorno laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
  {"id":"I8","tipo":"interruptor","comodo":"Depósito","x":3.1,"y":1.2,"z":-1.2,"obs":"Na parede da porta, do lado de dentro"},
  {"id":"CAM5","tipo":"camera","comodo":"Poste de entrada","x":-2.37,"y":3.6,"z":27.04,"giro":145,"giro2":96,"alcance":45,"poste":true,"obs":"A instalar no poste de entrada, lente fixa (roxa) no sítio e a que gira (laranja) na porteira. Vai precisar de tomada no poste, para a fonte de 12 V"},
  {"id":"L1","tipo":"lampada","comodo":"Quarto superior esquerdo","x":1.15,"y":2.7,"z":1.28},
@@ -931,6 +966,36 @@ function tomadaDeitada(g, y) {
   for (const [x, dy] of [[-0.0095, 0], [0, -0.0045], [0.0095, 0]]) disco(g, 0.0032, 0.002, tinta.preto, x, y + dy + 0.001, 0.015, 10);
 }
 const MODELOS = {
+  ar() { // split Consul (conforme a foto): origem na face da parede, frente para +z
+    const g = new THREE.Group(), corpo = fosco(0xf1f0ea), aleta = fosco(0xe6e5de), escuro = fosco(0x141516);
+    corpo.emissive.set(0x2a2a28); aleta.emissive.set(0x222220);
+    const peca = (geo, mat, x, y, z) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      g.add(m);
+      return m;
+    };
+    peca(new RoundedBoxGeometry(0.83, 0.28, 0.19, 5, 0.04), corpo, 0, 0, 0.095);
+    caixa(g, 0.73, 0.007, 0.002, escuro, 0, 0.038, 0.19); // fresta da tampa
+    for (const x of [-0.18, 0.02, 0.22]) caixa(g, 0.008, 0.008, 0.003, corpo, x, 0.038, 0.19);
+    caixa(g, 0.71, 0.082, 0.002, escuro, 0, -0.087, 0.189); // saída de ar
+    caixa(g, 0.7, 0.018, 0.022, aleta, 0, -0.09, 0.185).rotation.x = -0.35;
+    caixa(g, 0.008, 0.075, 0.012, aleta, 0, -0.087, 0.188);
+    // painel com o sensor, as luzes e o botão
+    caixa(g, 0.155, 0.028, 0.002, tinta.porcelana, 0.255, 0.012, 0.19);
+    disco(g, 0.011, 0.002, escuro, 0.195, 0.012, 0.192);
+    for (let i = 0; i < 4; i++) disco(g, 0.0032, 0.002, tinta.cinza, 0.222 + i * 0.017, 0.012, 0.192, 8);
+    caixa(g, 0.032, 0.012, 0.002, escuro, 0.31, 0.012, 0.192);
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 64;
+    const d = c.getContext('2d');
+    d.fillStyle = '#26282a'; d.font = 'bold 52px sans-serif'; d.textAlign = 'center'; d.textBaseline = 'middle';
+    d.fillText('consul', 128, 32);
+    const marca = new THREE.CanvasTexture(c);
+    marca.colorSpace = THREE.SRGBColorSpace;
+    peca(new THREE.PlaneGeometry(0.13, 0.0325), new THREE.MeshBasicMaterial({ map: marca, transparent: true }), 0, 0.072, 0.1915);
+    return g;
+  },
   registro() {
     // só o registro e a alavanca; o cano aparece ao clicar
     const g = new THREE.Group(), latao = fosco(0xc9a227);
@@ -1165,7 +1230,7 @@ function naParede(p) {
   return { dx: melhor.x + nx * 0.012 - p.x, dz: melhor.z + nz * 0.012 - p.z, giro: Math.atan2(nx, nz) };
 }
 // tamanho na vista 3D e no passeio (um pouco maior que o real, para enxergar e tocar)
-const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], torneira: [1.6, 1.2], registro: [1.8, 1.3], quadro: [1.2, 1], lampada: [1.9, 1.3], camera: [1.5, 1.15] };
+const ESCALA = { tomada: [1.9, 1.4], interruptor: [1.9, 1.4], buraco: [1.9, 1.4], bomba: [1.4, 1.1], torneira: [1.6, 1.2], registro: [1.8, 1.3], quadro: [1.2, 1], ar: [1, 1], lampada: [1.9, 1.3], camera: [1.5, 1.15] };
 
 // Móveis (conforme as fotos; medidas estimadas)
 // ficam num grupo próprio, para a camada poder esconder
@@ -1343,7 +1408,6 @@ const antesDosMoveis = casa.children.length;
   bloco(5.515, 5.55, 1.095, 1.73, 2.145, 2.775, inox);
   bloco(5.505, 5.515, 1.11, 1.22, 2.21, 2.71, preto); // painel
   bloco(5.505, 5.515, 1.0, 1.055, 2.23, 2.69, preto); // puxador da porta de baixo
-  bloco(5.505, 5.515, 1.5, 1.68, 2.15, 2.27, fosco(0xf4f6f8)); // selo de energia
   obstaculos.push([5.72, 6.2, 0.2, 2.0, true], [5.5, 6.2, 2.14, 2.78, true]);
 }
 
@@ -1545,6 +1609,7 @@ const desenhar = () => {
   if (modo === 'andar') colocarCamera();
   fiosDeCima.visible = modo !== 'andar' && !desligadas.has('acesso');
   renderer.render(cena, camera());
+  desenharVista();
 };
 orb3d.addEventListener('change', () => { fecharCard(); desenhar(); });
 orb2d.addEventListener('change', () => { fecharCard(); desenhar(); });
@@ -1732,18 +1797,19 @@ addEventListener('keyup', e => { if (e.key === 'Shift') teclas.delete('correr');
 // id = "filtro" do tipo em TIPOS; "moveis", "paisagem" e "telhado" não são pontos
 const CAMADAS = [
   ['Elétrica', [['lampada', 'Lâmpadas', '#f2c200'], ['tomada', 'Tomadas', '#e8102e'], ['comando', 'Interruptores e quadros', '#005a87'], ['acesso', 'Forro e fios soltos', '#12b886']]],
-  ['Segurança', [['seguranca', 'Câmeras', '#7b2cbf'], ['visao', 'Campo de visão de todas', '#9d4edd']]],
+  ['Segurança', [['seguranca', 'Câmeras', '#7b2cbf'], ['visao', 'Campo de visão de todas', '#9d4edd'], ['cobertura', 'Pontos cegos (cobertura)', '#343a40']]],
   ['Água', [['agua', "Torneiras, registro e caixa d'água", '#1f6fd1']]],
   ['Casa', [['moveis', 'Móveis e louças', '#a9643a'], ['paisagem', 'Quintal, cercas e árvores', '#4c7a34'], ['telhado', 'Telhado', '#a8603a']]]
 ];
 const desligadas = new Set();
 let comVisao = false; // campo de visão de todas as câmeras de uma vez
+let comCobertura = false, pondoPessoa = false, vista = null; // ferramentas de CFTV
 const painel = document.getElementById('camadas'), botaoCamadas = document.getElementById('abrirCamadas');
 function desenharCamadas() {
   painel.innerHTML = CAMADAS.map(([grupo, itens]) => `<h4>${grupo}</h4>` + itens.map(([id, nome, cor]) => {
     const n = objetos.filter(g => TIPOS[g.userData.tipo].filtro === id).length;
     const travado = id === 'telhado' && modo === 'andar';
-    const ligado = travado || (id === 'telhado' ? comTelhado : id === 'visao' ? comVisao : !desligadas.has(id));
+    const ligado = travado || (id === 'telhado' ? comTelhado : id === 'visao' ? comVisao : id === 'cobertura' ? comCobertura : !desligadas.has(id));
     return `<label><i style="background:${cor}"></i><span>${nome}${n ? ` <small>${n}</small>` : ''}${travado ? ' <small>(sempre no passeio)</small>' : ''}</span>
       <input type="checkbox" data-camada="${id}"${ligado ? ' checked' : ''}${travado ? ' disabled' : ''}></label>`;
   }).join('')).join('') + '<button id="tudo">Mostrar tudo</button>';
@@ -1756,6 +1822,7 @@ function aplicarCamadas() {
   moveis.visible = !desligadas.has('moveis');
   paisagem.visible = cercas.visible = !desligadas.has('paisagem');
   rotuloCaixa.visible = !desligadas.has('agua'); // a marca some junto com a caixa d'água
+  refazerMapa();
   mostrarConduites([]);
   desenharCamadas(); fecharCard(); desenhar();
 }
@@ -1771,6 +1838,10 @@ painel.addEventListener('change', e => {
   else if (id === 'visao') {
     comVisao = e.target.checked;
     if (comVisao) desligadas.delete('seguranca'); // sem as câmeras não há o que mostrar
+  }
+  else if (id === 'cobertura') {
+    comCobertura = e.target.checked;
+    if (comCobertura) desligadas.delete('seguranca');
   }
   else if (e.target.checked) desligadas.delete(id);
   else desligadas.add(id);
@@ -1872,8 +1943,12 @@ function saidaDaCaixinha(p, centro, destino) {
   return [face, face.clone().addScaledVector(rumo, 0.07)];
 }
 let acesos = [];
-// fios por dentro dos conduítes: esquema ilustrativo (o que costuma passar), não um levantamento
-const FIOS = { fase: ['#e5242a', 'fase'], neutro: ['#1f6fe0', 'neutro'], terra: ['#1fa64a', 'terra'], retorno: ['#ffffff', 'retorno'] };
+// fios por dentro dos conduítes, pela regra do dono: tomada em 2,5 mm², interruptor em 1,5 mm²
+// (o caminho de cada fio é um esquema, não um levantamento)
+const FIOS = {
+  fase: ['#e5242a', 'fase', 2.5], neutro: ['#1f6fe0', 'neutro', 2.5], terra: ['#1fa64a', 'terra', 2.5],
+  faseLuz: ['#e5242a', 'fase', 1.5], retorno: ['#ffffff', 'retorno', 1.5]
+};
 const matFios = Object.fromEntries(Object.entries(FIOS).map(([k, [cor]]) => [k, new THREE.MeshBasicMaterial({ color: cor, transparent: true })]));
 const mesmoLugar = id => {
   const p = pontos.find(q => q.id === id);
@@ -1888,23 +1963,37 @@ function alimentaTomada(id) { // há tomada em algum ponto do trecho ligado a es
   }
   return [...ids].some(i => mesmoLugar(i).some(p => p.tipo !== 'interruptor'));
 }
+// trechos por onde passam os fios de um interruptor: da caixa dele até a subida para o forro
+function caminhoAteOForro(id) {
+  const fila = [{ lugar: mesmoLugar(id), trechos: [] }], vistos = new Set([id]);
+  for (const { lugar, trechos } of fila) {
+    const sobe = conduites.find(c => c.para === 'forro' && lugar.some(p => p.id === c.de));
+    if (sobe) return [...trechos, sobe];
+    for (const c of conduites) if (!c.cano && c.para !== 'forro') {
+      const outro = lugar.some(p => p.id === c.de) ? c.para : lugar.some(p => p.id === c.para) ? c.de : null;
+      if (!outro || vistos.has(outro)) continue;
+      vistos.add(outro);
+      fila.push({ lugar: mesmoLugar(outro), trechos: [...trechos, c] });
+    }
+  }
+  return fila.at(-1).trechos; // sem subida mapeada
+}
 function fiosDo(c) {
   const lugares = [c.de, c.para].filter(id => id !== 'forro').map(mesmoLugar);
-  const forro = c.para === 'forro';
-  const forca = forro ? alimentaTomada(c.de) : lugares.flat().some(p => p.tipo !== 'interruptor');
-  const fios = forca ? ['fase', 'neutro', 'terra'] : ['fase'];
-  // o retorno vai do interruptor para a lâmpada: sobe pelo forro, ou segue para a caixa vizinha se não subir dali
-  for (const lugar of lugares) if (forro || !temForro(lugar))
-    for (const p of lugar) if (p.tipo === 'interruptor' && !p.semEspelho) for (let i = 0; i < (p.modulos || 1); i++) fios.push('retorno');
+  const forca = c.para === 'forro' ? alimentaTomada(c.de) : lugares.flat().some(p => p.tipo !== 'interruptor');
+  const interruptores = pontos.filter(p => p.tipo === 'interruptor' && !p.semEspelho && caminhoAteOForro(p.id).includes(c));
+  const fios = forca || !interruptores.length ? ['fase', 'neutro', 'terra'] : [];
+  if (interruptores.length) fios.push('faseLuz');
+  for (const p of interruptores) for (let i = 0; i < (p.modulos || 1); i++) fios.push('retorno');
   return fios;
 }
 function desenharFios(caminho, fios) {
   const n = Math.max(2, Math.ceil(caminho.getLength() / 0.012)), eixos = caminho.computeFrenetFrames(n, false);
   fios.forEach((tipo, k) => {
-    const a = k / fios.length * Math.PI * 2, r = fios.length > 1 ? 0.0085 : 0;
+    const a = k / fios.length * Math.PI * 2, r = fios.length > 1 ? 0.0095 : 0;
     const pts = Array.from({ length: n + 1 }, (_, i) => caminho.getPointAt(i / n)
       .addScaledVector(eixos.normals[i], Math.cos(a) * r).addScaledVector(eixos.binormals[i], Math.sin(a) * r));
-    const fio = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 0.0034, 6), matFios[tipo]);
+    const fio = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, FIOS[tipo][2] > 2 ? 0.0038 : 0.0027, 6), matFios[tipo]); // 2,5 mais grosso que 1,5
     fio.renderOrder = 10;
     fio.userData.fio = true;
     destaque.add(limpaFundo, fio);
@@ -2030,7 +2119,16 @@ function irAte(p) {
 
 // Campo de visão das câmeras (modelo A28): lente de cima fixa (3,6 mm) e lente de baixo que gira (6 mm).
 // Os ângulos saem da distância focal e o alcance é estimado: o anúncio não informa nenhum dos dois.
-const VISAO = { fixa: 80, movel: 50, alcance: 9 };
+// faixas DORI (IEC 62676-4): quantos pixels por metro sobre o alvo cada tarefa pede
+const VISAO = { fixa: 67, movel: 44, pixels: 2304, maximo: 45,
+  pan: 355 }; // giro e inclinação (355° e 90°) conforme a maioria dos anúncios; ângulos calculados para sensor de 1/3" com 3,6 e 6 mm // ângulos das lentes, largura de 3 MP e até onde desenhar
+const DORI = [
+  { nome: 'Identificação', ppm: 250, cor: 0xe03131, diz: 'saber quem é' },
+  { nome: 'Reconhecimento', ppm: 125, cor: 0xf76707, diz: 'reconhecer um conhecido' },
+  { nome: 'Observação', ppm: 63, cor: 0xf5c400, diz: 'ver roupa e o que faz' },
+  { nome: 'Detecção', ppm: 25, cor: 0x2f9e44, diz: 'saber que há alguém' }
+];
+const alcanceDori = (ppm, abertura) => VISAO.pixels / (ppm * 2 * Math.tan(abertura / 2 * Math.PI / 180));
 const visoes = new Map(); // id da câmera -> desenho ligado
 // até onde a vista vai numa direção antes de bater numa parede ou chegar na cerca
 function ateParede(x, z, dx, dz, alcance) {
@@ -2045,37 +2143,61 @@ function ateParede(x, z, dx, dz, alcance) {
   return d;
 }
 function desenharVisao(p, comGiro = true) {
-  const g = new THREE.Group(), alcance = p.alcance || VISAO.alcance;
-  const noChao = (a, parte = 1, sobe = 0.02) => {
-    const dx = Math.sin(a), dz = Math.cos(a), d = ateParede(p.x, p.z, dx, dz, alcance) * parte;
-    return new THREE.Vector3(p.x + dx * d, chao(p.z + dz * d) + sobe, p.z + dz * d);
-  };
+  const g = new THREE.Group(), rad = Math.PI / 180;
+  const ponto = (a, d, sobe) => new THREE.Vector3(p.x + Math.sin(a) * d, chao(p.z + Math.cos(a) * d) + sobe, p.z + Math.cos(a) * d);
+  const limite = (a, ate) => ateParede(p.x, p.z, Math.sin(a), Math.cos(a), Math.min(ate, VISAO.maximo));
   const linha = (lista, color, opacity) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lista),
     new THREE.LineBasicMaterial({ color, transparent: true, opacity })));
   const lente = new THREE.Vector3(p.x, p.y - 0.1, p.z);
-  // área vista por uma lente: um leque no chão, em anéis para acompanhar a ladeirinha
-  const leque = (graus, abertura, cor, borda, sobe) => {
-    const meio = abertura / 2 * Math.PI / 180, giro = graus * Math.PI / 180;
-    const N = 60, ANEIS = 12, pts = [], tri = [];
-    for (let i = 0; i <= N; i++)
-      for (let k = 0; k <= ANEIS; k++) pts.push(noChao(giro - meio + 2 * meio * i / N, k / ANEIS, sobe));
-    for (let i = 0; i < N; i++)
-      for (let k = 0; k < ANEIS; k++) {
-        const a = i * (ANEIS + 1) + k, b = a + ANEIS + 1;
-        tri.push(a, b, a + 1, a + 1, b, b + 1);
+  // um setor do leque no chão: uma malha por faixa DORI, em anéis para acompanhar a ladeirinha
+  const setor = (de, ate, abertura) => {
+    if (ate - de < 0.5) return;
+    const N = Math.ceil((ate - de) * 0.8), ANEIS = 4;
+    let perto = 0;
+    for (const faixa of DORI) {
+      const longe = alcanceDori(faixa.ppm, abertura), pts = [], tri = [];
+      for (let i = 0; i <= N; i++) {
+        const a = (de + (ate - de) * i / N) * rad, d1 = limite(a, perto), d2 = limite(a, longe);
+        for (let k = 0; k <= ANEIS; k++) pts.push(ponto(a, d1 + (d2 - d1) * k / ANEIS, 0.03));
       }
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    geo.setIndex(tri);
-    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })));
-    for (const a of [giro - meio, giro + meio]) linha([lente, noChao(a, 1, sobe)], borda, 0.9);
-    linha(pts.filter((_, i) => i % (ANEIS + 1) === ANEIS), borda, 0.9);
+      for (let i = 0; i < N; i++)
+        for (let k = 0; k < ANEIS; k++) {
+          const a = i * (ANEIS + 1) + k, b = a + ANEIS + 1;
+          tri.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      geo.setIndex(tri);
+      g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: faixa.cor, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })));
+      perto = longe;
+    }
   };
-  leque(p.giro, VISAO.fixa, 0x9d4edd, 0x7b2cbf, 0.02);
-  leque(p.giro2 ?? p.giro, VISAO.movel, 0xff9f1c, 0xe07a00, 0.035);
-  // contorno fraco: até onde a lente de baixo alcança girando
-  if (comGiro) linha(Array.from({ length: 121 }, (_, i) => noChao(i / 120 * Math.PI * 2)), 0x7b2cbf, 0.35);
+  // contorno de cada lente: roxo na fixa, laranja na que gira
+  const contorno = (graus, abertura, cor) => {
+    const longe = alcanceDori(DORI.at(-1).ppm, abertura), de = graus - abertura / 2;
+    const arco = Array.from({ length: 61 }, (_, i) => { const a = (de + abertura * i / 60) * rad; return ponto(a, limite(a, longe), 0.05); });
+    linha(arco, cor, 0.9);
+    linha([lente, arco[0]], cor, 0.9);
+    linha([lente, arco.at(-1)], cor, 0.9);
+  };
+  // onde as duas lentes se cruzam vale a que gira, que aproxima mais; o resto é da fixa
+  const desvio = ((((p.giro2 ?? p.giro) - p.giro) % 360) + 540) % 360 - 180;
+  const [m1, m2] = [desvio - VISAO.movel / 2, desvio + VISAO.movel / 2], meio = VISAO.fixa / 2;
+  setor(p.giro + m1, p.giro + m2, VISAO.movel);
+  setor(p.giro - meio, p.giro + Math.min(meio, m1), VISAO.fixa);
+  setor(p.giro + Math.max(-meio, m2), p.giro + meio, VISAO.fixa);
+  contorno(p.giro, VISAO.fixa, 0x7b2cbf);
+  contorno(p.giro + desvio, VISAO.movel, 0xe07a00);
+  // contorno fraco: até onde o centro da lente de baixo chega girando
+  if (comGiro) linha(Array.from({ length: 121 }, (_, i) => { const a = (p.giro - VISAO.pan / 2 + VISAO.pan * i / 120) * rad; return ponto(a, limite(a, VISAO.maximo), 0.02); }), 0x7b2cbf, 0.35);
   return g;
 }
+
+// legenda das faixas, com as distâncias de cada lente
+const legendaDori = document.getElementById('dori');
+const metros = d => d.toLocaleString('pt-BR', { maximumFractionDigits: d < 10 ? 1 : 0 }) + ' m';
+legendaDori.innerHTML = '<b>Campo de visão · DORI</b><table><tr><th></th><th style="color:#7b2cbf">Fixa</th><th style="color:#c96a00">Gira</th></tr>' +
+  DORI.map(f => `<tr><td><i style="background:#${f.cor.toString(16).padStart(6, '0')}"></i>${f.nome}<small>${f.diz}</small></td><td>${metros(alcanceDori(f.ppm, VISAO.fixa))}</td><td>${metros(alcanceDori(f.ppm, VISAO.movel))}</td></tr>`).join('') +
+  '</table><small>Estimativa de dia, pela conta de 3 MP. À noite é bem menos.</small><div id="cftv"></div>';
 
 // o campo de visão acompanha a seleção (aparece ao clicar na câmera e some no clique fora),
 // ou fica fixo em todas quando a opção das camadas está ligada
@@ -2088,6 +2210,7 @@ function mostrarVisoes(lista) {
     visoes.set(p.id, g);
     casa.add(g);
   }
+  atualizarCftv();
 }
 
 // Card
@@ -2098,10 +2221,12 @@ function obsDe(p) {
   return p.obs || '—';
 }
 function legendaDosFios(p) {
-  const tipos = new Set(conduites.filter(c => !c.cano && (c.de === p.id || c.para === p.id)).flatMap(fiosDo));
-  if (!tipos.size) return '';
-  return '<p><b>Fios (esquema):</b> ' + Object.keys(FIOS).filter(t => tipos.has(t)).map(t =>
-    `<span style="display:inline-block;width:.7em;height:.7em;border-radius:50%;border:1px solid #868e96;background:${FIOS[t][0]}"></span> ${FIOS[t][1]}`).join(' · ') + '</p>';
+  const tipos = p.tipo === 'tomada' ? ['fase', 'neutro', 'terra'] : p.tipo === 'interruptor' && !p.semEspelho ? ['faseLuz', 'retorno'] : null;
+  if (!tipos) return '';
+  return '<p><b>Fios:</b> ' + tipos.map(t => {
+    const [cor, nome, bitola] = FIOS[t];
+    return `<span style="display:inline-block;width:.7em;height:.7em;border-radius:50%;border:1px solid #868e96;background:${cor}"></span> ${nome} ${String(bitola).replace('.', ',')} mm²`;
+  }).join(' · ') + '</p>';
 }
 function abrirCard(lista, x, y) {
   card.innerHTML = '<button id="fechar" aria-label="Fechar">✕</button>' + lista.map(p => `
@@ -2133,6 +2258,7 @@ const dedos = new Set();
 let inicio = null, olhando = null;
 function selecionar(x, y) {
   cena.updateMatrixWorld();
+  if (pondoPessoa) return porPessoa(x, y);
   const tapado = g => {
     if (modo === '2d' || !telhado.visible) return false;
     const cam = camera(), d = g.getWorldPosition(new THREE.Vector3()).sub(cam.position);
@@ -2198,6 +2324,184 @@ tela.addEventListener('pointerup', e => {
 });
 tela.addEventListener('pointercancel', e => { dedos.delete(e.pointerId); inicio = null; olhando = null; });
 
+// Ferramentas de CFTV: ver pela câmera, pessoa de teste, pontos cegos e gravação
+const cameras = pontos.filter(p => p.tipo === 'camera');
+const difAngulo = (a, b) => ((a - b) % 360 + 540) % 360 - 180;
+const semParede = (p, x, z) => {
+  const d = Math.hypot(x - p.x, z - p.z);
+  return ateParede(p.x, p.z, (x - p.x) / d, (z - p.z) / d, d) > d - 0.05;
+};
+const nivelDori = ppm => DORI.findIndex(f => ppm >= f.ppm); // -1 = nem detecção
+// o que cada lente de uma câmera enxerga num ponto do chão; "vira" = a que gira alcança se for virada
+function olhar(p, x, z) {
+  const d = Math.hypot(x - p.x, z - p.z), a = Math.atan2(x - p.x, z - p.z) * 180 / Math.PI;
+  if (d < 0.3 || !semParede(p, x, z)) return null;
+  const ppm = abertura => VISAO.pixels / (2 * d * Math.tan(abertura / 2 * Math.PI / 180));
+  return {
+    d,
+    fixa: Math.abs(difAngulo(a, p.giro)) <= VISAO.fixa / 2 ? ppm(VISAO.fixa) : 0,
+    gira: Math.abs(difAngulo(a, p.giro2 ?? p.giro)) <= VISAO.movel / 2 ? ppm(VISAO.movel) : 0,
+    vira: Math.abs(difAngulo(a, p.giro)) <= (VISAO.pan + VISAO.movel) / 2 ? ppm(VISAO.movel) : 0
+  };
+}
+
+// pessoa de teste (1,70 m)
+const pessoa = new THREE.Group();
+{
+  const roupa = fosco(0x1c7ed6), pele = fosco(0xc98d65), calca = fosco(0x343a40);
+  const peca = (geo, mat, x, y) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, 0); pessoa.add(m); };
+  for (const x of [-0.11, 0.11]) peca(new THREE.CylinderGeometry(0.075, 0.065, 0.82, 12), calca, x, 0.41);
+  peca(new THREE.CapsuleGeometry(0.19, 0.38, 6, 16), roupa, 0, 1.17);
+  peca(new THREE.SphereGeometry(0.13, 20, 16), pele, 0, 1.57);
+  pessoa.visible = false;
+  casa.add(pessoa);
+}
+function porPessoa(x, y) {
+  raio.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera());
+  const onde = raio.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+  if (!onde) return;
+  casa.worldToLocal(onde);
+  pessoa.position.set(onde.x, chao(onde.z), onde.z);
+  pessoa.visible = true;
+  atualizarCftv(); desenhar();
+}
+function relatorioPessoa() {
+  const { x, z } = pessoa.position, linhas = [];
+  for (const p of cameras) {
+    const o = olhar(p, x, z);
+    if (!o) continue;
+    const ve = (nome, ppm, nota = '') => {
+      const n = nivelDori(ppm);
+      if (n >= 0) linhas.push(`<div><i style="background:#${DORI[n].cor.toString(16).padStart(6, '0')}"></i><b>${p.id}</b> ${nome}: ${DORI[n].nome} <small>${Math.round(ppm)} px/m a ${metros(o.d)}${nota}</small></div>`);
+    };
+    ve('fixa', o.fixa);
+    if (o.gira) ve('gira', o.gira); else if (o.vira) ve('gira', o.vira, ', só se virar');
+  }
+  return '<hr><b>Pessoa de teste</b>' + (linhas.join('') || '<div>Nenhuma câmera enxerga aí: ponto cego.</div>');
+}
+
+// mapa do terreno pintado com o melhor nível que alguma câmera consegue ali, na posição atual das lentes
+let mapa = null, resumoMapa = '';
+function refazerMapa() {
+  if (mapa) { casa.remove(mapa); mapa.geometry.dispose(); mapa = null; }
+  resumoMapa = '';
+  if (!comCobertura || desligadas.has('seguranca')) return;
+  const PASSO = 0.5, pos = [], cores = [], conta = [0, 0, 0, 0, 0], cor = new THREE.Color();
+  for (let x = -9.75; x < 16; x += PASSO)
+    for (let z = -16; z < 26; z += PASSO) {
+      const cx = x + PASSO / 2, cz = z + PASSO / 2;
+      if (cx > 0 && cx < 6.25 && cz > -1.55 && cz < 9.61) continue; // dentro da casa
+      let melhor = 4;
+      for (const p of cameras) {
+        const o = olhar(p, cx, cz), n = o ? nivelDori(Math.max(o.fixa, o.gira)) : -1;
+        if (n >= 0 && n < melhor) melhor = n;
+      }
+      conta[melhor]++;
+      cor.set(melhor < 4 ? DORI[melhor].cor : 0x212529);
+      const x2 = x + PASSO, z2 = z + PASSO;
+      for (const [a, b] of [[x, z], [x, z2], [x2, z], [x2, z], [x, z2], [x2, z2]]) { pos.push(a, chao(b) + 0.025, b); cores.push(cor.r, cor.g, cor.b); }
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+  mapa = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+  casa.add(mapa);
+  const total = conta.reduce((a, b) => a + b);
+  resumoMapa = '<hr><b>Cobertura do terreno</b>' + [...DORI.map((f, i) => [f.nome, f.cor, conta[i]]), ['Ponto cego', 0x212529, conta[4]]]
+    .map(([nome, c, n]) => `<div><i style="background:#${c.toString(16).padStart(6, '0')}"></i>${nome}: ${Math.round(n / total * 100)}%</div>`).join('');
+}
+
+// gravação contínua: H.265 a uns 2 Mbps por lente (suposição)
+const MBPS = 4, diasEm = gb => (gb * 8000 / MBPS / 86400).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const gravacao = `<hr><b>Gravação contínua</b> <small>(estimativa, ${MBPS} Mbps por câmera)</small><div>Cartão de 64 GB: ${diasEm(64)} dias · 128 GB: ${diasEm(128)} dias</div><div>As ${cameras.length} no Wi-Fi: cerca de ${cameras.length * MBPS} Mbps</div>`;
+
+function atualizarCftv() {
+  const acesas = acesos.filter(p => p.tipo === 'camera');
+  legendaDori.hidden = !(visoes.size || mapa || pessoa.visible || pondoPessoa || vista);
+  const botoes = (acesas.length === 1 ? `<button data-cftv="ver" data-id="${acesas[0].id}">👁 Ver pela ${acesas[0].id}</button>` : '') +
+    `<button data-cftv="pessoa">${pondoPessoa ? '✔ Pronto' : '🧍 Pessoa de teste'}</button>` +
+    (pessoa.visible ? '<button data-cftv="tirar">Tirar pessoa</button>' : '');
+  document.getElementById('cftv').innerHTML = `<div class="botoes">${botoes}</div>` +
+    (pondoPessoa ? '<small>Toque no chão para pôr a pessoa.</small>' : '') +
+    (pessoa.visible ? relatorioPessoa() : '') + resumoMapa + gravacao;
+}
+legendaDori.addEventListener('click', e => {
+  const b = e.target.closest('[data-cftv]');
+  if (!b) return;
+  if (b.dataset.cftv === 'ver') abrirVista(b.dataset.id);
+  if (b.dataset.cftv === 'pessoa') { pondoPessoa = !pondoPessoa; fecharCard(); }
+  if (b.dataset.cftv === 'tirar') { pessoa.visible = false; pondoPessoa = false; }
+  atualizarCftv(); desenhar();
+});
+
+// ver pela câmera: um quadro 16:9 desenhado com a cena como ela é de verdade
+const janela = document.getElementById('vista'), quadro = document.getElementById('vistaQuadro'), giroVista = document.getElementById('vistaGiro'), tiltVista = document.getElementById('vistaTilt');
+const camVista = new THREE.PerspectiveCamera(50, 16 / 9, 0.12, 120);
+camVista.rotation.order = 'YXZ';
+function abrirVista(id) {
+  vista = { p: cameras.find(c => c.id === id), lente: 'fixa' };
+  janela.hidden = false;
+  pintarVista();
+}
+function pintarVista() {
+  const { p, lente } = vista;
+  document.getElementById('vistaNome').textContent = `${p.id} · ${p.comodo}`;
+  janela.querySelectorAll('[data-lente]').forEach(b => b.classList.toggle('ativo', b.dataset.lente === lente));
+  giroVista.parentElement.hidden = tiltVista.parentElement.hidden = lente !== 'gira';
+  giroVista.value = difAngulo(p.giro2 ?? p.giro, p.giro); // o curso é contado a partir da frente da câmera
+  tiltVista.value = p.tilt2 ?? -10;
+}
+janela.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'vistaFechar') { vista = null; janela.hidden = true; atualizarCftv(); }
+  else { vista.lente = b.dataset.lente; pintarVista(); }
+  desenhar();
+});
+giroVista.addEventListener('input', () => {
+  vista.p.giro2 = vista.p.giro + Number(giroVista.value); // vira a lente de baixo: o leque e o mapa acompanham
+  refazerMapa(); mostrarVisoes(acesos); desenhar();
+});
+tiltVista.addEventListener('input', () => { vista.p.tilt2 = Number(tiltVista.value); desenhar(); });
+function desenharVista() {
+  if (!vista) return;
+  const { p, lente } = vista, gira = lente === 'gira';
+  const abertura = gira ? VISAO.movel : VISAO.fixa, graus = gira ? p.giro2 ?? p.giro : p.giro;
+  camVista.fov = 2 * Math.atan(Math.tan(abertura / 2 * Math.PI / 180) * 9 / 16) * 180 / Math.PI;
+  camVista.updateProjectionMatrix();
+  casa.updateWorldMatrix(true, false);
+  camVista.position.copy(casa.localToWorld(new THREE.Vector3(p.x, p.y - 0.12, p.z)));
+  camVista.rotation.set((gira ? p.tilt2 ?? -10 : -14) * Math.PI / 180, graus * Math.PI / 180 + Math.PI, 0); // inclinação para baixo estimada
+
+  // por um instante a cena fica com a aparência do passeio, sem marcações
+  const desfazer = [], poe = (alvo, chave, valor) => { const antes = alvo[chave]; desfazer.push(() => alvo[chave] = antes); alvo[chave] = valor; };
+  poe(matParede, 'opacity', 1); poe(matParede, 'depthWrite', true);
+  const corParede = matParede.color.getHex();
+  matParede.color.set(0xe6e1d6); desfazer.push(() => matParede.color.setHex(corParede));
+  for (const m of matRevest) { poe(m, 'opacity', 1); poe(m, 'depthWrite', true); }
+  poe(matPintura, 'visible', true); poe(telhado, 'visible', true);
+  const fundo = cena.background.getHex();
+  cena.background.set(0xbcd9f2); desfazer.push(() => cena.background.setHex(fundo));
+  for (const o of [destaque, tapas, mapa, ...visoes.values(), ...nomes, fiosDeCima].filter(Boolean)) poe(o, 'visible', false);
+  casa.traverse(m => {
+    if (m.userData.solido && m.material !== m.userData.solido) poe(m, 'material', m.userData.solido);
+    if (m.isSprite) poe(m, 'visible', false);
+  });
+  for (const g of objetos) {
+    if (g.userData === p) poe(g, 'visible', false);
+    if (g.userData.linha) poe(g.userData.linha, 'visible', false);
+  }
+
+  const r = quadro.getBoundingClientRect();
+  renderer.setScissorTest(true);
+  renderer.setScissor(r.left, innerHeight - r.bottom, r.width, r.height);
+  renderer.setViewport(r.left, innerHeight - r.bottom, r.width, r.height);
+  renderer.render(cena, camVista);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, innerWidth, innerHeight);
+  desfazer.reverse().forEach(f => f());
+}
+
 // Legenda com contagem automática
 const conta = f => pontos.filter(f).length;
 document.getElementById('legenda').innerHTML =
@@ -2215,6 +2519,108 @@ for (const evento of ['selectstart', 'contextmenu', 'dragstart', 'dblclick'])
 // o iOS ainda seleciona ao segurar o dedo entre as setas
 for (const id of ['setas', 'acoes', 'ajuda', 'legenda'])
   document.getElementById(id).addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+
+// Consultas para agentes (WebMCP no navegador e o servidor MCP de mcp/servidor.mjs usam as mesmas)
+const dadosDoPonto = p => ({
+  id: p.id, tipo: p.tipo, nome: TIPOS[p.tipo].nome, comodo: p.comodo, altura_m: p.y, observacao: obsDe(p),
+  modulos: p.modulos, pendente: p.pendente,
+  conduites: ligacoesDe(p.id).map(c => c.cano ? { cano: c.texto || 'por baixo do piso', emenda: c.emenda?.obs }
+    : { ate: c.outro.id, fios: fiosDo(c).map(f => `${FIOS[f][1]} ${FIOS[f][2]} mm²`) })
+});
+const simples = t => String(t).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+function acharPonto(id) {
+  const p = pontos.find(q => simples(q.id) === simples(id));
+  if (!p) throw new Error(`Ponto "${id}" não existe. Use listar_pontos para ver os ids.`);
+  return p;
+}
+function coberturaAtual() {
+  const antes = comCobertura;
+  comCobertura = true; refazerMapa();
+  const texto = resumoMapa.replace(/<hr>|<\/div>|<\/b>/g, '\n').replace(/<[^>]*>/g, '').trim();
+  comCobertura = antes; refazerMapa();
+  return texto;
+}
+const CONSULTAS = {
+  resumo: {
+    description: 'Visão geral do sítio: cômodos e quantos pontos há de cada tipo.',
+    inputSchema: { type: 'object', properties: {} },
+    fazer: () => ({
+      comodos: [...new Set(pontos.map(p => p.comodo))],
+      pontos_por_tipo: Object.fromEntries(Object.entries(TIPOS).map(([k, t]) => [`${k} (${t.nome})`, pontos.filter(p => p.tipo === k).length]))
+    })
+  },
+  listar_pontos: {
+    description: 'Lista pontos (tomadas, interruptores, lâmpadas, câmeras, torneiras etc.), com filtro opcional por tipo e por cômodo.',
+    inputSchema: { type: 'object', properties: { tipo: { type: 'string', description: 'ex.: tomada, interruptor, lampada, camera' }, comodo: { type: 'string', description: 'parte do nome do cômodo' } } },
+    fazer: ({ tipo, comodo } = {}) => pontos.filter(p => (!tipo || simples(p.tipo) === simples(tipo)) && (!comodo || simples(p.comodo).includes(simples(comodo))))
+      .map(p => ({ id: p.id, tipo: p.tipo, comodo: p.comodo, altura_m: p.y }))
+  },
+  detalhar_ponto: {
+    description: 'Tudo sobre um ponto: cômodo, altura, observação, para onde vão os conduítes e quais fios passam.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'ex.: T6, I5, CAM1' } }, required: ['id'] },
+    fazer: ({ id }) => dadosDoPonto(acharPonto(id))
+  },
+  cameras: {
+    description: 'Câmeras, alcances DORI de cada lente (estimativas) e quanto do terreno fica coberto ou em ponto cego.',
+    inputSchema: { type: 'object', properties: {} },
+    fazer: () => ({
+      cameras: cameras.map(p => ({ id: p.id, local: p.comodo, altura_m: p.y, observacao: obsDe(p) })),
+      alcance_dori_m: DORI.map(f => ({ nivel: f.nome, fixa: Math.round(alcanceDori(f.ppm, VISAO.fixa)), gira: Math.round(alcanceDori(f.ppm, VISAO.movel)) })),
+      cobertura: coberturaAtual()
+    })
+  }
+};
+
+// monta uma vista pronta: serve para o agente mostrar algo na tela e para os prints
+function mostrarVista({ modo: qual = '3d', ponto, camera: cam, lente = 'fixa', x, z, giro, olhar: olhando_, cobertura, campo_de_visao } = {}) {
+  comCobertura = !!cobertura; comVisao = !!campo_de_visao;
+  const alvo = ponto ? acharPonto(ponto) : null;
+  mudarModo(qual === 'planta' ? '2d' : qual === 'passeio' ? 'andar' : '3d');
+  if (modo === 'andar') {
+    if (alvo) { irAte(alvo); }
+    if (x !== undefined) Object.assign(eu, { x, z });
+    if (giro !== undefined) eu.giro = giro;
+    if (olhando_ !== undefined) eu.olhar = olhando_;
+  }
+  refazerMapa();
+  mostrarConduites(alvo ? [alvo] : []);
+  if (cam) {
+    abrirVista(acharPonto(cam).id);
+    vista.lente = lente; pintarVista();
+  }
+  atualizarCftv(); desenhar();
+}
+CONSULTAS.mostrar_na_tela = {
+  description: 'Muda a vista da maquete: planta, 3D ou passeio, destacando um ponto, vendo por uma câmera ou mostrando a cobertura.',
+  inputSchema: { type: 'object', properties: {
+    modo: { type: 'string', enum: ['planta', '3d', 'passeio'] }, ponto: { type: 'string' },
+    camera: { type: 'string', description: 'id da câmera para ver por ela' }, lente: { type: 'string', enum: ['fixa', 'gira'] },
+    cobertura: { type: 'boolean' }, campo_de_visao: { type: 'boolean' } } },
+  fazer: args => { mostrarVista(args); return { ok: true }; }
+};
+
+const contexto = document.modelContext || navigator.modelContext; // WebMCP, ainda experimental
+for (const [name, { description, inputSchema, fazer }] of Object.entries(CONSULTAS))
+  contexto?.registerTool?.({ name, description, inputSchema,
+    execute: async args => ({ content: [{ type: 'text', text: JSON.stringify(fazer(args || {})) }] }) });
+
+// pedidos pelo endereço (#pedido=...): é assim que o servidor MCP consulta e tira prints
+const pedido = new URLSearchParams(location.hash.slice(1)).get('pedido');
+if (pedido) setTimeout(() => {
+  const saida = document.createElement('pre');
+  saida.id = 'resposta'; saida.hidden = true;
+  try {
+    const { consulta, args = {}, print } = JSON.parse(pedido);
+    if (print) {
+      document.body.classList.add('limpo');
+      mostrarVista(args);
+      if (args.camera) document.getElementById('vista').classList.add('cheia');
+      desenhar();
+    }
+    saida.textContent = JSON.stringify({ ok: print ? true : CONSULTAS[consulta].fazer(args) });
+  } catch (e) { saida.textContent = JSON.stringify({ erro: e.message }); }
+  document.body.append(saida);
+}, 300);
 </script>
 </body>
 </html>

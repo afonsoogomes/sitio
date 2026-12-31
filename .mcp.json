@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "sitio": { "command": "node", "args": ["mcp/servidor.mjs"] }
+  }
+}

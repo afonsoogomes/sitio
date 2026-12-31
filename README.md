@@ -36,3 +36,8 @@ python3 -m http.server 8765
 Depois abra http://localhost:8765/maquete.html
 
 As medidas e posições são estimativas feitas a partir de fotos. Confira no local.
+
+## Consultas por agentes (MCP e WebMCP)
+
+- **MCP local** (`mcp/servidor.mjs`, sem dependências; precisa de Node, do Google Chrome e de internet): `resumo`, `listar_pontos`, `detalhar_ponto`, `cameras` e `tirar_print`. O `.mcp.json` já o registra no Claude Code aberto nesta pasta. Lê o `maquete.html` local.
+- **WebMCP**: a própria página registra as mesmas consultas (e `mostrar_na_tela`) em navegadores que já têm essa API experimental.
