@@ -1343,6 +1343,37 @@ const antesDosMoveis = casa.children.length;
   obstaculos.push([5.72, 6.2, 0.2, 2.0, true], [5.5, 6.2, 2.14, 2.78, true]);
 }
 
+// quarto do alçapão (conforme as fotos): beliche na parede da porta, cama de casal embaixo da janela e o móvel de madeira
+{
+  const madeira = fosco(0xc07f33), escura = fosco(0x6e3418), azul = fosco(0x1d2a4d), colchao = fosco(0xd9dade), lencol = fosco(0xd6d2d2), base = fosco(0x34302e);
+  // beliche: cabeceira na parede da janela, escada na ponta do lado da porta
+  for (const x of [0.11, 1.88]) for (const z of [2.01, 2.82]) bloco(x - 0.04, x + 0.04, 0, 1.62, z - 0.04, z + 0.04, madeira);
+  for (const y of [0.25, 1.2]) {
+    bloco(0.07, 1.92, y, y + 0.1, 1.97, 2.01, madeira);
+    bloco(0.07, 1.92, y, y + 0.1, 2.82, 2.86, madeira);
+    bloco(0.11, 1.88, y + 0.08, y + 0.2, 2.02, 2.81, azul);
+    bloco(0.11, 1.88, y + 0.2, y + 0.23, 2.02, 2.81, colchao);
+  }
+  bloco(0.09, 0.13, 1.25, 1.55, 2.01, 2.82, madeira); // cabeceira de cima
+  bloco(1.0, 1.72, 1.36, 1.68, 1.96, 1.99, madeira); // grade de proteção
+  for (const z of [2.01, 2.45]) bloco(1.9, 1.96, 0, 1.55, z, z + 0.07, madeira); // escada
+  for (const y of [0.3, 0.62, 0.94, 1.26]) bloco(1.92, 1.95, y, y + 0.07, 2.08, 2.45, madeira);
+  // cama de casal
+  bloco(0.07, 1.95, 0.03, 0.3, 0.07, 1.47, base);
+  bloco(0.07, 1.97, 0.3, 0.52, 0.06, 1.49, lencol);
+  // móvel de madeira rústico (tipo palete), no canto: fundo e ponta encostados nas paredes. três tábuas abertas e pés grossos
+  const tabuas = [fosco(0x8a3416), fosco(0x7a2c12), fosco(0x963c1a)];
+  for (const [y1, y2, x1] of [[0.05, 0.13, 2.53], [0.33, 0.4, 2.53], [0.66, 0.74, 2.5]]) { // o tampo avança um pouco
+    const de = x1 < 2.51 ? 0.055 : 0.07, ate = x1 < 2.51 ? 1.955 : 1.925;
+    for (let i = 0; i < 13; i++) bloco(x1, 2.87, y1, y2, de + i * (ate - de) / 13, de + (i + 1) * (ate - de) / 13 - 0.006, tabuas[(i * 2 + (y1 > 0.5)) % 3]);
+  }
+  for (const z of [0.14, 1.84]) {
+    for (const x of [2.58, 2.82]) bloco(x - 0.045, x + 0.045, 0, 0.66, z - 0.06, z + 0.06, escura);
+    bloco(2.53, 2.87, 0.58, 0.66, z - 0.06, z + 0.06, escura); // travessa embaixo do tampo
+  }
+  obstaculos.push([0.07, 1.96, 1.97, 2.86, true], [0.07, 1.97, 0.06, 1.49, true], [2.5, 2.9, 0.05, 1.96, true]);
+}
+
 casa.children.slice(antesDosMoveis).forEach(m => moveis.add(m));
 casa.add(moveis);
 
