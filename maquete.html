@@ -105,12 +105,12 @@
 -->
 <script type="application/json" id="pontos">
 [
- {"id":"CAM1","tipo":"camera","comodo":"Área externa (canto da frente, à esquerda)","x":-1.85,"y":2.2,"z":11.46,"giro":135,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
- {"id":"CAM2","tipo":"camera","comodo":"Área externa (canto da frente, à direita)","x":8.1,"y":2.2,"z":11.46,"giro":-135,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
- {"id":"CAM3","tipo":"camera","comodo":"Área externa (canto dos fundos, à esquerda)","x":-1.85,"y":2.2,"z":-1.9,"giro":45,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
- {"id":"CAM4","tipo":"camera","comodo":"Área externa (canto dos fundos, à direita)","x":8.1,"y":2.2,"z":-1.9,"giro":-45,"obs":"A instalar. Externa Wi-Fi, duas lentes, gira 360°, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM1","tipo":"camera","comodo":"Área externa (canto da frente, à esquerda)","x":-1.85,"y":2.2,"z":11.46,"giro":135,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM2","tipo":"camera","comodo":"Área externa (canto da frente, à direita)","x":8.1,"y":2.2,"z":11.46,"giro":-135,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM3","tipo":"camera","comodo":"Área externa (canto dos fundos, à esquerda)","x":-1.85,"y":2.2,"z":-1.9,"giro":45,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
+ {"id":"CAM4","tipo":"camera","comodo":"Área externa (canto dos fundos, à direita)","x":8.1,"y":2.2,"z":-1.9,"giro":-45,"obs":"A instalar. Modelo A28: lente fixa (área roxa) e lente que gira 355° (área laranja). Wi-Fi 2,4 GHz, à prova d’água. Presa na madeira do telhado, onde vai precisar de energia"},
  {"id":"I8","tipo":"interruptor","comodo":"Depósito","x":3.1,"y":1.2,"z":-1.2,"obs":"Na parede da porta, do lado de dentro"},
- {"id":"CAM5","tipo":"camera","comodo":"Poste de entrada","x":-2.37,"y":3.6,"z":27.04,"giro":135,"poste":true,"obs":"A instalar no poste de entrada, pegando a entrada e o sítio. Vai precisar de energia no poste"},
+ {"id":"CAM5","tipo":"camera","comodo":"Poste de entrada","x":-2.37,"y":3.6,"z":27.04,"giro":145,"giro2":96,"alcance":45,"poste":true,"obs":"A instalar no poste de entrada, lente fixa (roxa) no sítio e a que gira (laranja) na porteira. Vai precisar de tomada no poste, para a fonte de 12 V"},
  {"id":"L1","tipo":"lampada","comodo":"Quarto superior esquerdo","x":1.15,"y":2.7,"z":1.28},
  {"id":"L2","tipo":"lampada","comodo":"Cozinha","x":4.58,"y":2.7,"z":1.31,"pendente":true},
  {"id":"L3","tipo":"lampada","comodo":"Banheiro 1","x":0.98,"y":2.7,"z":3.52},
@@ -1749,12 +1749,15 @@ function irAte(p) {
   fecharCard(); desenhar();
 }
 
-// Campo de visão das câmeras. Abertura e alcance são estimativas: o anúncio não informa.
-const VISAO = { abertura: 90, alcance: 9 };
+// Campo de visão das câmeras (modelo A28): lente de cima fixa (3,6 mm) e lente de baixo que gira (6 mm).
+// Os ângulos saem da distância focal e o alcance é estimado: o anúncio não informa nenhum dos dois.
+const VISAO = { fixa: 80, movel: 50, alcance: 9 };
 const visoes = new Map(); // id da câmera -> desenho ligado
-// até onde a vista vai numa direção antes de bater numa parede da casa ou do depósito
-function ateParede(x, z, dx, dz) {
-  let d = VISAO.alcance;
+// até onde a vista vai numa direção antes de bater numa parede ou chegar na cerca
+function ateParede(x, z, dx, dz, alcance) {
+  let d = alcance;
+  // limites do terreno: as cercas laterais e o fundo
+  for (const t of [(16 - x) / dx, (-9.75 - x) / dx, (-16 - z) / dz]) if (t > 0 && t < d) d = t;
   for (const [eixo, pos, ini, fim] of PAREDES) {
     const [o, v, ao, va] = eixo === 'x' ? [z, dz, x, dx] : [x, dx, z, dz];
     const t = (pos - o) / v, onde = ao + va * t;
@@ -1763,32 +1766,38 @@ function ateParede(x, z, dx, dz) {
   return d;
 }
 function desenharVisao(p) {
-  const g = new THREE.Group(), meio = VISAO.abertura / 2 * Math.PI / 180, giro = p.giro * Math.PI / 180;
-  const noChao = (a, parte = 1) => {
-    const dx = Math.sin(a), dz = Math.cos(a), d = ateParede(p.x, p.z, dx, dz) * parte;
-    return new THREE.Vector3(p.x + dx * d, chao(p.z + dz * d) + 0.02, p.z + dz * d);
+  const g = new THREE.Group(), alcance = p.alcance || VISAO.alcance;
+  const noChao = (a, parte = 1, sobe = 0.02) => {
+    const dx = Math.sin(a), dz = Math.cos(a), d = ateParede(p.x, p.z, dx, dz, alcance) * parte;
+    return new THREE.Vector3(p.x + dx * d, chao(p.z + dz * d) + sobe, p.z + dz * d);
   };
-  // área vista: um leque no chão, em anéis para acompanhar a ladeirinha
-  const N = 60, ANEIS = 12, pts = [], tri = [];
-  for (let i = 0; i <= N; i++)
-    for (let k = 0; k <= ANEIS; k++) pts.push(noChao(giro - meio + 2 * meio * i / N, k / ANEIS));
-  for (let i = 0; i < N; i++)
-    for (let k = 0; k < ANEIS; k++) {
-      const a = i * (ANEIS + 1) + k, b = a + ANEIS + 1;
-      tri.push(a, b, a + 1, a + 1, b, b + 1);
-    }
-  const geo = new THREE.BufferGeometry().setFromPoints(pts);
-  geo.setIndex(tri);
-  g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x9d4edd, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })));
-  const linha = (lista, opacity) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lista),
-    new THREE.LineBasicMaterial({ color: 0x7b2cbf, transparent: true, opacity })));
+  const linha = (lista, color, opacity) => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(lista),
+    new THREE.LineBasicMaterial({ color, transparent: true, opacity })));
   const lente = new THREE.Vector3(p.x, p.y - 0.1, p.z);
-  for (const a of [giro - meio, giro, giro + meio]) linha([lente, noChao(a)], 0.9);
-  linha(pts.filter((_, i) => i % (ANEIS + 1) === ANEIS), 0.9);
-  // contorno fraco: até onde dá para ver girando a câmera 360°
-  linha(Array.from({ length: 121 }, (_, i) => noChao(i / 120 * Math.PI * 2)), 0.35);
+  // área vista por uma lente: um leque no chão, em anéis para acompanhar a ladeirinha
+  const leque = (graus, abertura, cor, borda, sobe) => {
+    const meio = abertura / 2 * Math.PI / 180, giro = graus * Math.PI / 180;
+    const N = 60, ANEIS = 12, pts = [], tri = [];
+    for (let i = 0; i <= N; i++)
+      for (let k = 0; k <= ANEIS; k++) pts.push(noChao(giro - meio + 2 * meio * i / N, k / ANEIS, sobe));
+    for (let i = 0; i < N; i++)
+      for (let k = 0; k < ANEIS; k++) {
+        const a = i * (ANEIS + 1) + k, b = a + ANEIS + 1;
+        tri.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    geo.setIndex(tri);
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })));
+    for (const a of [giro - meio, giro + meio]) linha([lente, noChao(a, 1, sobe)], borda, 0.9);
+    linha(pts.filter((_, i) => i % (ANEIS + 1) === ANEIS), borda, 0.9);
+  };
+  leque(p.giro, VISAO.fixa, 0x9d4edd, 0x7b2cbf, 0.02);
+  leque(p.giro2 ?? p.giro, VISAO.movel, 0xff9f1c, 0xe07a00, 0.035);
+  // contorno fraco: até onde a lente de baixo alcança girando
+  linha(Array.from({ length: 121 }, (_, i) => noChao(i / 120 * Math.PI * 2)), 0x7b2cbf, 0.35);
   return g;
 }
+
 // o campo de visão acompanha a seleção: aparece ao clicar na câmera e some no clique fora
 function mostrarVisoes(lista) {
   for (const g of visoes.values()) casa.remove(g);
