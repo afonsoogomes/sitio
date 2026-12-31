@@ -1567,17 +1567,18 @@ addEventListener('keyup', e => { if (e.key === 'Shift') teclas.delete('correr');
 // id = "filtro" do tipo em TIPOS; "moveis", "paisagem" e "telhado" não são pontos
 const CAMADAS = [
   ['Elétrica', [['lampada', 'Lâmpadas', '#f2c200'], ['tomada', 'Tomadas', '#e8102e'], ['comando', 'Interruptores e quadros', '#005a87'], ['acesso', 'Forro e fios soltos', '#12b886']]],
-  ['Segurança', [['seguranca', 'Câmeras', '#7b2cbf']]],
+  ['Segurança', [['seguranca', 'Câmeras', '#7b2cbf'], ['visao', 'Campo de visão de todas', '#9d4edd']]],
   ['Água', [['agua', "Torneiras, registro e caixa d'água", '#1f6fd1']]],
   ['Casa', [['moveis', 'Móveis e louças', '#a9643a'], ['paisagem', 'Quintal e árvores', '#4c7a34'], ['telhado', 'Telhado', '#a8603a']]]
 ];
 const desligadas = new Set();
+let comVisao = false; // campo de visão de todas as câmeras de uma vez
 const painel = document.getElementById('camadas'), botaoCamadas = document.getElementById('abrirCamadas');
 function desenharCamadas() {
   painel.innerHTML = CAMADAS.map(([grupo, itens]) => `<h4>${grupo}</h4>` + itens.map(([id, nome, cor]) => {
     const n = objetos.filter(g => TIPOS[g.userData.tipo].filtro === id).length;
     const travado = id === 'telhado' && modo === 'andar';
-    const ligado = travado || (id === 'telhado' ? comTelhado : !desligadas.has(id));
+    const ligado = travado || (id === 'telhado' ? comTelhado : id === 'visao' ? comVisao : !desligadas.has(id));
     return `<label><i style="background:${cor}"></i><span>${nome}${n ? ` <small>${n}</small>` : ''}${travado ? ' <small>(sempre no passeio)</small>' : ''}</span>
       <input type="checkbox" data-camada="${id}"${ligado ? ' checked' : ''}${travado ? ' disabled' : ''}></label>`;
   }).join('')).join('') + '<button id="tudo">Mostrar tudo</button>';
@@ -1602,6 +1603,10 @@ botaoCamadas.onclick = () => abrirPainel(painel.hidden);
 painel.addEventListener('change', e => {
   const id = e.target.dataset.camada;
   if (id === 'telhado') { comTelhado = e.target.checked; atualizarTelhado(); }
+  else if (id === 'visao') {
+    comVisao = e.target.checked;
+    if (comVisao) desligadas.delete('seguranca'); // sem as câmeras não há o que mostrar
+  }
   else if (e.target.checked) desligadas.delete(id);
   else desligadas.add(id);
   aplicarCamadas();
@@ -1770,7 +1775,7 @@ function ateParede(x, z, dx, dz, alcance) {
   }
   return d;
 }
-function desenharVisao(p) {
+function desenharVisao(p, comGiro = true) {
   const g = new THREE.Group(), alcance = p.alcance || VISAO.alcance;
   const noChao = (a, parte = 1, sobe = 0.02) => {
     const dx = Math.sin(a), dz = Math.cos(a), d = ateParede(p.x, p.z, dx, dz, alcance) * parte;
@@ -1799,16 +1804,18 @@ function desenharVisao(p) {
   leque(p.giro, VISAO.fixa, 0x9d4edd, 0x7b2cbf, 0.02);
   leque(p.giro2 ?? p.giro, VISAO.movel, 0xff9f1c, 0xe07a00, 0.035);
   // contorno fraco: até onde a lente de baixo alcança girando
-  linha(Array.from({ length: 121 }, (_, i) => noChao(i / 120 * Math.PI * 2)), 0x7b2cbf, 0.35);
+  if (comGiro) linha(Array.from({ length: 121 }, (_, i) => noChao(i / 120 * Math.PI * 2)), 0x7b2cbf, 0.35);
   return g;
 }
 
-// o campo de visão acompanha a seleção: aparece ao clicar na câmera e some no clique fora
+// o campo de visão acompanha a seleção (aparece ao clicar na câmera e some no clique fora),
+// ou fica fixo em todas quando a opção das camadas está ligada
 function mostrarVisoes(lista) {
   for (const g of visoes.values()) casa.remove(g);
   visoes.clear();
-  for (const p of lista) if (p.tipo === 'camera') {
-    const g = desenharVisao(p);
+  const todas = comVisao && !desligadas.has('seguranca');
+  for (const p of todas ? pontos : lista) if (p.tipo === 'camera') {
+    const g = desenharVisao(p, !todas); // com todas juntas, os círculos só embolariam
     visoes.set(p.id, g);
     casa.add(g);
   }
