@@ -306,7 +306,18 @@ const texFora = textura(512, 512, g => {
 texFora.repeat.set(10.75 / 1.6, 14.16 / 1.6);
 texFora.anisotropy = 8;
 bloco(-2.25, 8.5, -0.12, -0.04, -2.3, 11.86, new THREE.MeshLambertMaterial({ map: texFora }));
-bloco(0, 3.2, -0.04, -0.032, -1.55, 0, fosco(0xbfc3c7)); // o depósito continua no cimento
+// depósito: cimento queimado vermelho, sem rejunte
+const texQueimado = textura(256, 256, g => {
+  let n = 23;
+  const sorte = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#93382c'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 500; i++) { // nuvens da desempenadeira
+    g.fillStyle = i % 2 ? 'rgba(190,100,80,0.09)' : 'rgba(70,20,15,0.08)';
+    g.beginPath(); g.arc(sorte() * 256, sorte() * 256, 4 + sorte() * 22, 0, 7); g.fill();
+  }
+});
+texQueimado.repeat.set(2, 1);
+bloco(0, 3.2, -0.04, -0.032, -1.55, 0, new THREE.MeshLambertMaterial({ map: texQueimado }));
 // porcelanato amadeirado de 60x60 com rejunte claro (conforme a foto), na casa toda; o desenho cobre 2x2 peças
 const texPiso = textura(512, 512, g => {
   let n = 7;
