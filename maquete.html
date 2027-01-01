@@ -1235,9 +1235,9 @@ casa.add(cercas);
   for (const lado of [-0.7, 0.7]) faixa(lado, 0.3, -0.08, 0xa97840);
 }
 
-const FOGUEIRA = { x: 2.2, z: -24.4 }; // fogo de chão, encostado no caminho, logo antes da piscina
-// área gourmet de 6 x 3,5 m do outro lado do caminho: frente aberta (x1) virada para oeste, entre a piscina e o cajueiro
-const GOURMET = { x1: 8.9, x2: 12.4, z1: -28.4, z2: -22.4 };
+const FOGUEIRA = { x: 1.8, z: -23.75 }; // fogo de chão, a um passo do caminho e do piso da piscina
+// área gourmet de 6 x 3,5 m do outro lado do caminho: frente aberta (x1) virada para oeste, alinhada com a lateral direita da piscina
+const GOURMET = { x1: 10.3, x2: 13.8, z1: -33.8, z2: -27.8 };
 
 // Fundo do terreno (conforme as fotos): caminho até a piscina abandonada. São 25,85 m medidos da casa até a piscina;
 // a divisão entre o trecho de concreto e o de mosaico e o tamanho da piscina são estimados.
@@ -1336,7 +1336,7 @@ const GOURMET = { x1: 8.9, x2: 12.4, z1: -28.4, z2: -22.4 };
   obstaculos.push([8.65, 9.4, -21.35, -20.65]);
 
   // fogo de chão (modelo da foto; lugar e medidas estimados): roda de tijolo, piso em volta, brita,
-  // banco curvo de tijolo e madeira com almofadas, aberto para o caminho, e canteiros por fora
+  // banco curvo de tijolo e madeira com almofadas, aberto para o caminho
   {
     const roda = new THREE.Group();
     roda.position.set(FOGUEIRA.x, -0.13, FOGUEIRA.z);
@@ -1409,30 +1409,8 @@ const GOURMET = { x1: 8.9, x2: 12.4, z1: -28.4, z2: -22.4 };
       const x = FOGUEIRA.x + Math.cos(a) * 2.4, z = FOGUEIRA.z + Math.sin(a) * 2.4;
       obstaculos.push([x - 0.25, x + 0.25, z - 0.25, z + 0.25]);
     }
-    // canteiros: moitas, lavanda, capim com pendão e luminárias baixas
-    const verdes = [0x4c7a30, 0x6a8f3f, 0x7f9a74].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
-    const lavanda = fosco(0x8f78c4), branca = fosco(0xeeeae0), capim = fosco(0xc9b27c);
-    const moita = new THREE.IcosahedronGeometry(1, 1), flor = new THREE.IcosahedronGeometry(0.05, 0), haste = new THREE.ConeGeometry(0.025, 1, 4);
-    const luminaria = chama(0xffd58a), sorte = sorteio(606);
-    for (let i = 0; i < 30; i++) {
-      const a = DE - 0.15 + i * (ATE - DE + 0.3) / 29, r = 3.15 + sorte() * 0.45, x = Math.cos(a) * r, z = Math.sin(a) * r, e = 0.24 + sorte() * 0.16;
-      // sem canteiro em cima do caminho, do piso da piscina ou na frente do balanço da árvore
-      const mx = FOGUEIRA.x + x, mz = FOGUEIRA.z + z;
-      if (mx > 4.8 || (mx > 2.6 && mz < -26.7) || (mx > 2.9 && mz > -22)) continue;
-      if (i % 3 === 2) { // capim alto
-        for (let k = 0; k < 16; k++) {
-          const h = 0.55 + sorte() * 0.5, m = por(haste, k % 3 ? verdes[1] : capim, x + (sorte() - 0.5) * 0.35, h / 2, z + (sorte() - 0.5) * 0.35);
-          m.scale.y = h;
-          m.rotation.set((sorte() - 0.5) * 0.5, 0, (sorte() - 0.5) * 0.5);
-        }
-        continue;
-      }
-      por(moita, verdes[i % 3], x, e * 0.7, z).scale.set(e, e * 0.8, e);
-      if (i % 2) for (let k = 0; k < 18; k++) {
-        const b = sorte() * 7, d = sorte() * e * 0.85;
-        por(flor, i % 5 ? lavanda : branca, x + Math.cos(b) * d, e * 0.7 + Math.sqrt(e * e - d * d) * 0.8, z + Math.sin(b) * d);
-      }
-    }
+    // luminárias baixas por fora do banco
+    const luminaria = chama(0xffd58a);
     for (let i = 0; i < 5; i++) {
       const a = DE + 0.15 + i * (ATE - DE - 0.3) / 4;
       por(new THREE.SphereGeometry(0.07, 10, 8), luminaria, Math.cos(a) * 2.98, 0.55, Math.sin(a) * 2.98);
