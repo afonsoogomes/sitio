@@ -722,13 +722,16 @@ const chao = z => -0.7 * Math.max(0, Math.min(1, (z - 26.6) / 5)); // a rua é m
       g.fillRect(sorte() * 254, sorte() * 252, 2, 2 + sorte() * 2);
     }
   });
-  texGrama.repeat.set(54 / 3, 72 / 3);
   texGrama.anisotropy = 8;
-  const geo = new THREE.PlaneGeometry(54, 72, 1, 144).rotateX(-Math.PI / 2).translate(3, 0, 12);
-  const v = geo.attributes.position;
-  for (let i = 0; i < v.count; i++) v.setY(i, chao(v.getZ(i)) - 0.13);
-  geo.computeVertexNormals();
-  telhado.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texGrama })));
+  const grama = new THREE.MeshLambertMaterial({ map: texGrama });
+  // pedaços em volta do buraco da piscina [x1, x2, z1, z2]; o desenho segue as coordenadas do terreno
+  for (const [x1, x2, z1, z2] of [[-24, 30, -28.1, 48], [-24, 3.95, -33.5, -28.1], [7.55, 30, -33.5, -28.1], [-24, 30, -46, -33.5]]) {
+    const geo = new THREE.PlaneGeometry(x2 - x1, z2 - z1, 1, Math.ceil(z2 - z1)).rotateX(-Math.PI / 2).translate((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    const v = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < v.count; i++) { v.setY(i, chao(v.getZ(i)) - 0.13); uv.setXY(i, v.getX(i) / 3, -v.getZ(i) / 3); }
+    geo.computeVertexNormals();
+    telhado.add(new THREE.Mesh(geo, grama));
+  }
 }
 
 // Quintal conforme a foto da frente; posições estimadas. Fica junto do telhado e do terreiro.
@@ -837,12 +840,16 @@ casa.add(cercas);
   peca(0.3, 0.42, 0.18, aco, 0, 1.45, 0.13); // caixa do medidor, virada para a rua
   peca(0.22, 0.26, 0.01, vidroCaixa, 0, 1.49, 0.222);
   peca(0.15, 0.1, 0.012, escuro, 0, 1.46, 0.228);
-  // cercas laterais, dos cantos da cerca da frente para o fundo
+  // cercas laterais (conforme a foto): estacas finas e tortas com poucos fios de arame,
+  // dos cantos da cerca da frente até depois da piscina
+  const estaca = fosco(0x6f6455), sorteCerca = sorteio(2027);
   for (const x of [LADO, OUTRO_LADO]) {
-    for (let z = -16; z < 24; z += 2.2) por(new THREE.CylinderGeometry(0.08, 0.09, 1.75, 10), tora, x, 0.72, z);
-    for (const y of [0.18, 0.4, 0.62, 0.84, 1.06, 1.28]) por(new THREE.BoxGeometry(0.01, 0.01, 42), tela, x, y, 5);
-    for (let z = -16; z < 26; z += 0.15) por(new THREE.BoxGeometry(0.008, 1.25, 0.008), tela, x, 0.66, z);
-    por(new THREE.BoxGeometry(0.14, 0.16, 42), concreto, x, -0.06, 5);
+    for (let z = -42; z < 25; z += 1.5 + sorteCerca() * 0.6) {
+      const grossura = 0.035 + sorteCerca() * 0.025, alto = 1.25 + sorteCerca() * 0.35;
+      const m = por(new THREE.CylinderGeometry(grossura * 0.7, grossura, alto + 0.15, 6), estaca, x, alto / 2 - 0.15, z);
+      m.rotation.set((sorteCerca() - 0.5) * 0.24, 0, (sorteCerca() - 0.5) * 0.24);
+    }
+    for (const y of [0.3, 0.65, 1.0]) por(new THREE.BoxGeometry(0.01, 0.01, 68), tela, x, y, -8);
   }
   paisagem.children.slice(antesDoPoste).forEach(m => cercas.add(m));
   // estrada de terra: vem pela rua, faz a curva, sobe a ladeirinha e acaba logo depois da porteira
@@ -863,6 +870,112 @@ casa.add(cercas);
   }
   faixa(0, 3, -0.105, 0xc08a4c);
   for (const lado of [-0.7, 0.7]) faixa(lado, 0.3, -0.08, 0xa97840);
+}
+
+// Fundo do terreno (conforme as fotos): caminho até a piscina abandonada. São 25,85 m medidos da casa até a piscina;
+// a divisão entre o trecho de concreto e o de mosaico e o tamanho da piscina são estimados.
+{
+  const quintal = new THREE.Group(); // caminho e piscina aparecem também no 3D e na planta
+  cercas.add(quintal);
+  // piso com o desenho em escala: "metros" é quanto o desenho cobre
+  const piso = (x1, x2, z1, z2, y, mat, metros) => {
+    const geo = new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2).translate((x1 + x2) / 2, y, (z1 + z2) / 2);
+    const v = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < v.count; i++) uv.setXY(i, v.getX(i) / metros, -v.getZ(i) / metros);
+    quintal.add(new THREE.Mesh(geo, mat));
+  };
+  const com = (tex, extra) => new THREE.MeshLambertMaterial({ map: tex, ...extra });
+  // cacos de pedra sobre massa escura
+  const cacos = (massa, cores, semente) => com(textura(512, 512, g => {
+    const sorte = sorteio(semente), n = 8, t = 512 / n;
+    g.fillStyle = massa; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) {
+      const x = i * t, y = k * t, j = () => 3 + sorte() * t * 0.28;
+      g.fillStyle = cores[Math.floor(sorte() * cores.length)];
+      g.beginPath();
+      g.moveTo(x + j(), y + j()); g.lineTo(x + t / 2, y + 2 + sorte() * 10); g.lineTo(x + t - j(), y + j());
+      g.lineTo(x + t - j(), y + t - j()); g.lineTo(x + j(), y + t - j());
+      g.fill();
+    }
+  }));
+  const mosaico = cacos('#4d4b47', ['#d9d5ca', '#c4b8a0', '#9b9c9a', '#b9b6ae', '#3a3b3e', '#cfc6b2'], 911);
+  const vermelho = cacos('#5b4844', ['#a8505a', '#d8cfc8', '#8f3f4a', '#c9a9a6'], 377);
+  const concreto = com(textura(256, 256, g => {
+    manchado(g, 256, 256, '#8d8074', 'rgba(190,175,160,0.25)', 'rgba(80,70,60,0.22)', 260, 61);
+    { const sorte = sorteio(73); g.fillStyle = 'rgba(160,70,75,0.22)';
+      for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(30 + sorte() * 196, 30 + sorte() * 196, 5 + sorte() * 20, 0, 7); g.fill(); } }
+  }));
+  const X = 5.75; // o caminho sai da entrada dos fundos da mureta
+  piso(X - 0.5, X + 0.5, -8.8, -2.3, -0.115, concreto, 2);
+  piso(X - 0.65, X + 0.65, -10.3, -8.8, -0.11, vermelho, 1.3);
+  piso(X - 0.6, X + 0.6, -27, -10.3, -0.11, mosaico, 1.2);
+
+  // piscina: 3,2 x 5 m, vazia, com borda de pedra preta e mosaico em volta
+  piso(X - 2.9, X + 2.9, -28.1, -27, -0.108, mosaico, 1.2);
+  for (const lado of [-1, 1]) piso(X + lado * 2.35 - 0.55, X + lado * 2.35 + 0.55, -33.5, -28.1, -0.108, mosaico, 1.2);
+  const borda = fosco(0x25272b);
+  for (const [x1, x2, z1, z2] of [[-1.8, 1.8, -28.3, -28.1], [-1.8, 1.8, -33.5, -33.3], [-1.8, -1.6, -33.3, -28.3], [1.6, 1.8, -33.3, -28.3]])
+    bloco(X + x1, X + x2, -0.2, -0.03, z1, z2, borda, quintal);
+  const azulejos = largura => {
+    const t = textura(128, 128, g => {
+      g.fillStyle = '#a9d6e6'; g.fillRect(0, 0, 128, 128);
+      g.fillStyle = '#e4eef0';
+      for (const v of [0, 64]) { g.fillRect(v, 0, 2, 128); g.fillRect(0, v, 128, 2); }
+    });
+    t.repeat.set(largura / 0.3, 1.3 / 0.3);
+    return com(t, { side: THREE.DoubleSide, emissive: 0x18262b });
+  };
+  for (const [largura, x, z, giro] of [[3.2, X, -33.3, 0], [3.2, X, -28.3, Math.PI], [5, X - 1.6, -30.8, Math.PI / 2], [5, X + 1.6, -30.8, -Math.PI / 2]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(largura, 1.3), azulejos(largura));
+    m.position.set(x, -0.83, z);
+    m.rotation.y = giro;
+    quintal.add(m);
+  }
+  piso(X - 1.6, X + 1.6, -33.3, -28.3, -1.48, fosco(0x8a6a3c), 1); // fundo com mato seco
+  obstaculos.push([X - 1.8, X + 1.8, -33.5, -28.1]);
+
+  // moitas de flor vermelha dos dois lados do trecho de concreto
+  const folhagem = new THREE.MeshLambertMaterial({ color: 0x4c7a30, flatShading: true }), florzinha = fosco(0xe2502f);
+  const bola = new THREE.IcosahedronGeometry(1, 1), ponto = new THREE.IcosahedronGeometry(0.045, 0);
+  const por = (geo, mat, x, y, z, e = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.setScalar(e); paisagem.add(m); return m; };
+  const sorte = sorteio(5150);
+  for (const [dx, z] of [[-1.05, -4.6], [-1, -5.7], [1.05, -4.9], [1.1, -6.1]]) {
+    por(bola, folhagem, X + dx, 0.4, z, 0.52);
+    for (let i = 0; i < 38; i++) {
+      const a = sorte() * 7, h = sorte() * 1.9 - 0.6, r = Math.sqrt(1 - Math.min(0.9, h * h)) * 0.53;
+      por(ponto, florzinha, X + dx + Math.cos(a) * r, 0.4 + h * 0.5, z + Math.sin(a) * r);
+    }
+    obstaculos.push([X + dx - 0.4, X + dx + 0.4, z - 0.4, z + 0.4]);
+  }
+
+  // cajueiro com os dois balanços por cima do caminho
+  const galho = (pts, r) => por(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(...v))), 24, r, 8), fosco(0x66605a), 0, 0, 0);
+  galho([[9, -0.15, -16], [8.8, 0.9, -16.1], [9.1, 1.9, -16]], 0.3);
+  galho([[9.1, 1.8, -16], [7.8, 2.6, -15.6], [5.8, 3, -15.2], [3.4, 3, -15], [2.2, 3.5, -14.6]], 0.15);
+  galho([[9.1, 1.8, -16], [8.6, 3, -17.5], [7, 3.5, -19], [4.8, 4, -20]], 0.13);
+  galho([[9.1, 1.8, -16], [10.4, 3, -15], [11, 4, -13.5]], 0.14);
+  const copaCaju = [0x3f6b2c, 0x52803a, 0x6a8f3f].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+  for (let i = 0; i < 70; i++) {
+    const a = i * 2.4, r = 0.6 + (i * 0.71) % 4.4;
+    por(bola, copaCaju[i % 3], 7.4 + Math.cos(a) * r, 3.7 + (i * 0.37) % 1.4, -16.5 + Math.sin(a) * r, 0.4 + (i % 4) * 0.12).scale.y *= 0.6;
+  }
+  const corda = fosco(0x17181a), tabua = fosco(0xc4772f);
+  for (const [x, z, topo] of [[3.9, -15.1, 2.95], [7.6, -15.5, 2.6]]) {
+    for (const d of [-0.25, 0.25]) bloco(x + d - 0.008, x + d + 0.008, 0.45, topo, z - 0.008, z + 0.008, corda, paisagem);
+    bloco(x - 0.31, x + 0.31, 0.42, 0.47, z - 0.11, z + 0.11, tabua, paisagem);
+    obstaculos.push([x - 0.31, x + 0.31, z - 0.11, z + 0.11]);
+  }
+  obstaculos.push([8.65, 9.4, -16.35, -15.65]);
+
+  // coqueiros atrás da piscina
+  const folhaCoco = new THREE.MeshLambertMaterial({ color: 0x5f8a34, side: THREE.DoubleSide });
+  for (const [x, z, h] of [[2.6, -37, 5.4], [8.4, -36, 4.8]]) {
+    galho([[x, -0.15, z], [x + 0.25, h * 0.55, z + 0.1], [x + 0.15, h, z]], 0.13);
+    for (let i = 0; i < 11; i++) {
+      const a = i * 0.58, f = por(new THREE.PlaneGeometry(2.2, 0.4).translate(1.1, 0, 0), folhaCoco, x + 0.15, h, z);
+      f.rotation.set(-Math.PI / 2.6, a, -0.25, 'YXZ');
+    }
+  }
 }
 
 // Forro (junto do telhado): gesso branco na casa, tijolo aparente nos banheiros
@@ -1941,7 +2054,7 @@ const RAIO = 0.22;
 const livre = (x, z) => noForro
   // no forro o telhado é baixo: só o miolo é alcançável, com os cantos cortados
   ? ((x - 3.12) / 2.1) ** 4 + ((z - 4.8) / 3.9) ** 4 < 1 && Math.hypot(x - 1.0, z - 4.85) > 0.65
-  : x > -12 && x < 24 && z > -16 && z < 42 &&
+  : x > -12 && x < 24 && z > -42 && z < 42 &&
   !obstaculos.some(([x1, x2, z1, z2, movel]) => !(movel && !moveis.visible) && Math.hypot(x - Math.max(x1, Math.min(x, x2)), z - Math.max(z1, Math.min(z, z2))) < RAIO);
 function colocarCamera() {
   const olhos = noForro ? (estado.abaixar ? 3.3 : 3.5) : (estado.abaixar ? 0.9 : 1.69);
