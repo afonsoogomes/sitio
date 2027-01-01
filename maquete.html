@@ -22,6 +22,8 @@
   .seg button.ativo { background: #212529; color: #fff; }
   #abrirCamadas { border: 0; border-radius: 999px; padding: 11px 16px; background: #ffffffeb; box-shadow: 0 2px 10px #0003; white-space: nowrap; }
   #abrirCamadas[aria-expanded="true"] { background: #212529; color: #fff; }
+  #noite { border: 0; border-radius: 999px; padding: 11px 16px; background: #ffffffeb; box-shadow: 0 2px 10px #0003; white-space: nowrap; }
+  #noite[aria-pressed="true"] { background: #212529; color: #fff; }
   #contador { display: inline-block; min-width: 18px; margin-left: 4px; border-radius: 9px; background: #e8590c; color: #fff; font-size: 11px; line-height: 18px; }
   #contador[hidden] { display: none; }
   #camadas { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: min(300px, calc(100vw - 16px)); max-height: 70vh; overflow: auto; background: #fff; border-radius: 16px; box-shadow: 0 12px 36px #0005; padding: 6px 0; }
@@ -112,6 +114,7 @@
     <button data-modo="2d">📐 Planta</button>
   </div>
   <button id="abrirCamadas" aria-expanded="false" aria-controls="camadas">☰ Camadas <b id="contador" hidden></b></button>
+  <button id="noite" aria-pressed="false">🌙 Noite</button>
   <div id="camadas" hidden></div>
 </div>
 <div id="legenda"></div>
@@ -271,7 +274,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 document.body.prepend(renderer.domElement);
 const cena = new THREE.Scene();
 cena.background = new THREE.Color(0xe9ecef);
-cena.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2.2));
+const ceu = new THREE.HemisphereLight(0xffffff, 0x888888, 2.2);
+cena.add(ceu);
 const sol = new THREE.DirectionalLight(0xffffff, 0.7);
 sol.position.set(5, 8, 3);
 cena.add(sol);
@@ -2300,6 +2304,41 @@ function posicionar() {
     if (e) e.s.position.set(...(modo === '2d' ? e.em2d : e.em3d));
   }
 }
+// dia e noite: de noite o céu escurece, sobra um luar fraco e acendem as lâmpadas que têm bocal
+const luzes = new THREE.Group();
+luzes.visible = false;
+casa.add(luzes);
+for (const { userData: p } of objetos) {
+  if (p.tipo !== 'lampada' || p.semBocal) continue;
+  const luz = new THREE.PointLight(0xffc477, 2.6, 5.5, 1);
+  luz.position.set(p.x, p.y - (p.pendente ? 0.36 : 0.18), p.z);
+  luzes.add(luz);
+}
+let noite = false;
+function corDoCeu(comCeu) { return noite ? 0x0b1020 : comCeu ? 0xbcd9f2 : 0xe9ecef; }
+const botaoNoite = document.getElementById('noite');
+botaoNoite.onclick = () => {
+  noite = !noite;
+  botaoNoite.textContent = noite ? '☀️ Dia' : '🌙 Noite';
+  botaoNoite.setAttribute('aria-pressed', noite);
+  cena.background.set(corDoCeu(telhado.visible));
+  ceu.color.set(noite ? 0x8fa6d8 : 0xffffff);
+  ceu.intensity = noite ? 0.45 : 2.2;
+  sol.color.set(noite ? 0x9db4ff : 0xffffff);
+  sol.intensity = noite ? 0.12 : 0.7;
+  luzes.visible = noite;
+  // o que tem brilho próprio (tintas clareadas e peças sem sombra) também escurece; os bulbos não
+  const materiais = new Set();
+  cena.traverse(o => { if (o.isMesh) [o.material].flat().forEach(m => materiais.add(m)); });
+  for (const m of materiais) {
+    if (m === tinta.luz) continue;
+    const cor = m.emissive || (m.isMeshBasicMaterial ? m.color : null);
+    if (!cor) continue;
+    m.userData.deDia ??= cor.clone();
+    cor.copy(m.userData.deDia).multiplyScalar(noite ? (m.emissive ? 0.15 : 0.3) : 1);
+  }
+  desenhar();
+};
 function mudarModo(novo) {
   if (novo !== 'andar' && document.pointerLockElement) document.exitPointerLock();
   modo = novo;
@@ -2333,7 +2372,7 @@ let comTelhado = false;
 function atualizarTelhado() {
   const v = modo === 'andar' || comTelhado;
   telhado.visible = v;
-  cena.background.set(v ? 0xbcd9f2 : 0xe9ecef);
+  cena.background.set(corDoCeu(v));
   for (const s of nomes) s.visible = !v;
   for (const g of objetos) g.traverse(o => { if (o.isSprite) o.material.depthTest = v; });
 }
@@ -3176,7 +3215,7 @@ function desenharVista() {
   for (const m of matRevest) { poe(m, 'opacity', 1); poe(m, 'depthWrite', true); }
   poe(matPintura, 'visible', true); poe(telhado, 'visible', true);
   const fundo = cena.background.getHex();
-  cena.background.set(0xbcd9f2); desfazer.push(() => cena.background.setHex(fundo));
+  cena.background.set(corDoCeu(true)); desfazer.push(() => cena.background.setHex(fundo));
   for (const o of [destaque, tapas, mapa, ...visoes.values(), ...nomes, fiosDeCima].filter(Boolean)) poe(o, 'visible', false);
   casa.traverse(m => {
     if (m.userData.solido && m.material !== m.userData.solido) poe(m, 'material', m.userData.solido);
