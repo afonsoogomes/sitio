@@ -1092,7 +1092,7 @@ casa.add(cercas);
     return m;
   };
   const tubo = (pts, r, mat) => por(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(...v))), 16, r, 6), mat, 0, 0, 0);
-  const folhas = [0x3f6b2c, 0x52803a, 0x6a8f3f].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+  const verdesCopa = [0x3f6b2c, 0x52803a, 0x6a8f3f].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
   const casca = fosco(0x6d5a48), cascaClara = fosco(0xbdb8ab), tora = fosco(0x9a5328), tela = fosco(0x8b9196);
   const copa = new THREE.IcosahedronGeometry(1, 0);
   function arvore(x, z, altura, mat = casca) {
@@ -1101,7 +1101,7 @@ casa.add(cercas);
       const a = i * 2.4, raio = 0.6 + (i % 3) * 0.3, r = 0.75 + (i % 4) * 0.18;
       const y = altura + 0.3 + (i % 3) * 0.5;
       tubo([[x, altura * 0.8, z], [x + Math.cos(a) * raio, y, z + Math.sin(a) * raio]], 0.035, mat);
-      por(copa, folhas[i % 3], x + Math.cos(a) * raio, y, z + Math.sin(a) * raio).scale.set(r, r * 0.6, r);
+      por(copa, verdesCopa[i % 3], x + Math.cos(a) * raio, y, z + Math.sin(a) * raio).scale.set(r, r * 0.6, r);
     }
   }
   for (const [x, z, h] of [[-7, -3, 4.2], [-8, 4, 5], [-6.5, 11, 4.4], [-9, 18, 4.8], [-3, -8, 4.6], [3, -10, 5.2], [-11, 30, 4.6], [20, 34, 4.4], [-4, 36, 5]])
@@ -1137,7 +1137,7 @@ casa.add(cercas);
   tubo([[12.8, -0.15, 22], [12.6, 1.5, 21.8], [12.3, 2.8, 22]], 0.35, casca);
   for (let i = 0; i < 46; i++) {
     const a = i * 2.4, r = 0.4 + (i * 0.83) % 3.2;
-    por(copa, folhas[i % 3], 12.3 + Math.cos(a) * r * 0.75, 2.6 + (i * 0.61) % 2.6, 22 + Math.sin(a) * r).scale.setScalar(0.75 + (i % 4) * 0.18);
+    por(copa, verdesCopa[i % 3], 12.3 + Math.cos(a) * r * 0.75, 2.6 + (i * 0.61) % 2.6, 22 + Math.sin(a) * r).scale.setScalar(0.75 + (i % 4) * 0.18);
   }
 
   // A entrada é montada "de lado" e girada para a frente da casa (sul, onde fica a torneira):
@@ -1148,7 +1148,7 @@ casa.add(cercas);
   paisagem.add(entrada);
   const naEntrada = desde => paisagem.children.slice(desde).filter(m => m !== entrada).forEach(m => entrada.add(m));
   const antesDaEntrada = paisagem.children.length;
-  // cerca de frente para a casa: mourões, tela sobre mureta baixa de concreto e a porteira aberta
+  // cerca de frente para a casa: mourões, tela sobre mureta baixa de concreto e a porteira
   const CERCA = 22, concreto = fosco(0xa9aaa6);
   for (const [de, ate] of [[5.75 - LADO, -3.62], [0.28, 5.75 - OUTRO_LADO]]) {
     const n = Math.round((ate - de) / 2.2);
@@ -1157,12 +1157,31 @@ casa.add(cercas);
     for (const y of [0.18, 0.4, 0.62, 0.84, 1.06, 1.28]) por(new THREE.BoxGeometry(0.01, 0.01, ate - de), tela, CERCA, y, (de + ate) / 2);
     for (let z = de; z < ate; z += 0.15) por(new THREE.BoxGeometry(0.008, 1.25, 0.008), tela, CERCA, 0.66, z);
   }
-  // as duas folhas da porteira, abertas para dentro do sítio
-  for (const z of [-3.62, 0.28]) {
-    for (const x of [CERCA - 0.1, CERCA - 1.0, CERCA - 1.95]) por(new THREE.BoxGeometry(0.09, 1.3, 0.07), tora, x, 0.6, z);
-    for (const y of [0.15, 0.55, 0.95]) por(new THREE.BoxGeometry(1.95, 0.08, 0.05), tora, CERCA - 1.02, y, z);
-    const trava = por(new THREE.BoxGeometry(2.1, 0.08, 0.05), tora, CERCA - 1.02, 0.55, z);
-    trava.rotation.z = 0.4;
+  // as duas folhas da porteira: começam fechadas e abrem para dentro do sítio com um toque
+  {
+    const conjunto = { aberta: false, angulo: 0, maximo: Math.PI / 2, partes: [] };
+    for (const [z, s] of [[-3.62, 1], [0.28, -1]]) { // dobradiça e para que lado a folha vai, fechada
+      const giro = new THREE.Group();
+      giro.position.set(CERCA, 0, z);
+      paisagem.add(giro);
+      const ripa = (l, a, e, mat, y, d) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(l, a, e), mat);
+        m.position.set(0, y, s * d);
+        m.userData.folha = conjunto;
+        giro.add(m);
+        return m;
+      };
+      for (const d of [0.05, 1.0, 1.9]) ripa(0.07, 1.3, 0.09, tora, 0.6, d);
+      for (const y of [0.15, 0.55, 0.95]) ripa(0.05, 0.08, 1.93, tora, y, 0.975);
+      ripa(0.05, 0.08, 2.1, tora, 0.55, 0.975).rotation.x = -s * 0.4;
+      ripa(0.02, 1.2, 1.93, new THREE.MeshBasicMaterial({ visible: false }), 0.6, 0.975); // área de toque
+      conjunto.partes.push({ giro, sinal: -s });
+    }
+    // fechada, não dá para atravessar (coordenadas da casa)
+    conjunto.bloqueio = [5.75 - 0.28, 5.75 + 3.62, 4 + CERCA - 0.1, 4 + CERCA + 0.1];
+    conjunto.fechado = [...conjunto.bloqueio];
+    obstaculos.push(conjunto.bloqueio);
+    folhas.push(conjunto);
   }
   const frente = entrada.clone(false);
   cercas.add(frente);
