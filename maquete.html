@@ -175,7 +175,7 @@
  {"id":"T4","tipo":"tomada","comodo":"Quarto superior esquerdo","x":1.86,"y":0.65,"z":2.8,"obs":"Na entrada do quarto, abaixo do interruptor. Fica atrás da beliche: afastar a cama para mexer"},
  {"id":"T5","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.5,"y":0.45,"z":5.51,"obs":"Tomada baixa, com tampa"},
  {"id":"T6","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":1.85,"y":1.1,"z":5.51,"obs":"Duas tomadas na mesma placa do interruptor I5, abaixo dele","naPlaca":true,"modulos":2},
- {"id":"T7","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":2.67,"y":0.7,"z":9.26,"obs":"Perto da janela. Tomada instalada, sem a tampa","semEspelho":true},
+ {"id":"T7","tipo":"tomada","comodo":"Quarto inferior esquerdo","x":2.67,"y":0.7,"z":9.26,"obs":"Perto da janela"},
  {"id":"T8","tipo":"tomada","modulos":2,"comodo":"Sala","x":3.07,"y":1.1,"z":3.0,"obs":"Tomada alta, à esquerda da passagem para a cozinha"},
  {"id":"T9","tipo":"tomada","modulos":2,"comodo":"Sala","x":3.28,"y":0.45,"z":3.0,"obs":"Tomada baixa, à esquerda da passagem para a cozinha"},
  {"id":"T10","tipo":"tomada","modulos":2,"comodo":"Sala","x":5.65,"y":0.45,"z":3.0,"obs":"Tomada baixa, à direita da passagem"},
@@ -337,7 +337,16 @@ const texPiso = textura(512, 512, g => {
 });
 texPiso.repeat.set(6.25 / 1.2, 9.61 / 1.2);
 texPiso.anisotropy = 8;
-bloco(0, 6.25, -0.04, 0, 0, 9.61, new THREE.MeshLambertMaterial({ map: texPiso }));
+// piso da casa, em volta do rebaixo do box do banheiro social [x1, x2, z1, z2]
+{
+  const mat = new THREE.MeshLambertMaterial({ map: texPiso });
+  for (const [x1, x2, z1, z2] of [[0, 0.05, 0, 9.61], [0.75, 6.25, 0, 9.61], [0.05, 0.75, 0, 2.95], [0.05, 0.75, 4.24, 9.61]]) {
+    const geo = new THREE.PlaneGeometry(x2 - x1, z2 - z1).rotateX(-Math.PI / 2).translate((x1 + x2) / 2, 0, (z1 + z2) / 2);
+    const v = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < v.count; i++) uv.setXY(i, v.getX(i) / 6.25, 1 - v.getZ(i) / 9.61);
+    casa.add(new THREE.Mesh(geo, mat));
+  }
+}
 
 // Paredes: [eixo, posição, início, fim, [aberturas: início, fim, tipo]]
 //#consulta
@@ -359,7 +368,7 @@ const PAREDES = [
 ];
 //#/consulta
 const matParede = vidro(0x6c757d, 0.22), matTopo = new THREE.LineBasicMaterial({ color: 0x343a40 });
-const matJanela = vidro(0x4dabf7, 0.45), matBatente = fosco(0x8a5a2b);
+const matBatente = fosco(0x8a5a2b);
 // pintura creme do lado de fora (cor conforme a foto); só aparece no passeio
 // creme claro: um pouco de luz própria para a sombra não escurecer a tinta
 const clarear = m => { m.emissive.copy(m.color).multiplyScalar(0.2); return m; };
@@ -367,6 +376,335 @@ const matPintura = clarear(fosco(0xefdaa8));
 matPintura.visible = false;
 
 const muros = [], obstaculos = [];
+
+// Portas e janelas de madeira que abrem com um toque; começam fechadas
+const folhas = [];
+const matFolha = clarear(fosco(0xd9946a)), matAlmofada = clarear(fosco(0xcb855c)), matCinza = clarear(fosco(0x9aa0a4)), matFriso = fosco(0x70767a), matFriso2 = clarear(fosco(0x8f9599)), matVidraca = vidro(0x101820, 0.78), matFerro = fosco(0x2b2c2e);
+// para dentro de qual lado abre (+1 ou -1) e em que ponta fica a dobradiça, por "eixo posição início" da abertura
+const ABRE = {
+  'x 0 4.58': [1], 'x 9.61 1.02': [-1], 'x 9.61 4.78': [-1],
+  'z 6.25 3.33': [-1, 'inicio'], 'x 2.9 2.06': [-1, 'fim'],
+  'x 5.41 2.05': [1, 'fim'], 'z 3.2 -0.85': [-1, 'fim']
+};
+// um vão sem dobradiça definida ganha duas folhas
+function fechamento(eixo, pos, a, b, y1, y2, porta, recuo = 0) {
+  const [lado, ponta] = ABRE[`${eixo} ${pos} ${a}`] || [1];
+  // a porta do quarto suíte para antes de 90°: a parede lateral fica logo ao lado da dobradiça
+  const conjunto = { aberta: false, angulo: 0, partes: [], maximo: porta && eixo === 'x' && pos === 5.41 ? 1.44 : 0 };
+  const bloqueio = porta && (eixo === 'x' ? [a, b, pos - 0.05, pos + 0.05] : [pos - 0.05, pos + 0.05, a, b]);
+  if (bloqueio) { obstaculos.push(bloqueio); conjunto.bloqueio = bloqueio; conjunto.fechado = [...bloqueio]; }
+  for (const dobra of ponta ? [ponta] : ['inicio', 'fim']) {
+    const dir = dobra === 'inicio' ? 1 : -1, larg = (b - a) / (ponta ? 1 : 2) - 0.006, alt = y2 - y1 - 0.01;
+    const giro = new THREE.Group();
+    giro.position.set(eixo === 'x' ? (dir > 0 ? a : b) : pos + lado * recuo, y1, eixo === 'x' ? pos + lado * recuo : (dir > 0 ? a : b));
+    // peça medida ao longo da folha (de, ate), em altura e em espessura
+    const peca = (de, ate, baixo, alto, esp, mat) => {
+      const [p0, p1] = [de * dir, ate * dir].sort((m, n) => m - n);
+      const m = eixo === 'x' ? bloco(p0, p1, baixo, alto, -esp / 2, esp / 2, mat, giro) : bloco(-esp / 2, esp / 2, baixo, alto, p0, p1, mat, giro);
+      m.userData.folha = conjunto;
+    };
+    const deposito = eixo === 'z' && pos === 3.2; // porta cinza de tábuas, conforme a foto
+    const entrada = eixo === 'z' && pos === 6.25; // porta cinza de almofadas, conforme a foto
+    const daSala = eixo === 'x' && pos === 9.61 && a === 4.78, doQuarto = eixo === 'x' && pos === 9.61 && a === 1.02;
+    const envidracada = daSala || doQuarto; // cinza com vidro escuro, conforme as fotos
+    const lisa = porta && eixo === 'x' && (pos === 2.9 || pos === 5.41); // as portas dos dois quartos
+    peca(0, larg, 0.005, alt, envidracada ? 0.012 : 0.035, envidracada ? matVidraca : deposito || entrada ? matCinza : matFolha);
+    if (envidracada) { // quadro da folha
+      for (const [de, ate] of [[0, 0.055], [larg - 0.055, larg]]) peca(de, ate, 0.005, alt, 0.045, matCinza);
+      for (const [y1, y2] of [[0.005, 0.08], [alt - 0.08, alt]]) peca(0, larg, y1, y2, 0.045, matCinza);
+    }
+    if (daSala) for (let i = 1; i < 3; i++) peca(larg * i / 3 - 0.025, larg * i / 3 + 0.025, 0.08, alt - 0.08, 0.05, matCinza);
+    else if (doQuarto) { // travessas em diagonal, espelhadas nas duas folhas (u: 0 = meio da janela, 1 = borda)
+      for (const [u1, v1, u2, v2] of [[1, 0.97, 0, 0.36], [1, 0.58, 0.14, 0.05], [0, 0.5, 0.8, 0.05], [0.55, 0.7, 0.55, 1]]) {
+        const x1 = (1 - u1) * larg * dir, x2 = (1 - u2) * larg * dir, y1 = v1 * alt, y2 = v2 * alt;
+        const m = bloco(-Math.hypot(x2 - x1, y2 - y1) / 2, Math.hypot(x2 - x1, y2 - y1) / 2, -0.028, 0.028, -0.022, 0.022, matCinza, giro);
+        m.position.set((x1 + x2) / 2, (y1 + y2) / 2, 0);
+        m.rotation.z = Math.atan2(y2 - y1, x2 - x1);
+        m.userData.folha = conjunto;
+      }
+    }
+    else if (entrada) { // três almofadas em pé em cima e embaixo, duas deitadas no meio
+      for (let i = 0; i < 3; i++) {
+        const de = 0.09 + i * (larg - 0.18) / 3;
+        for (const [y1, y2] of [[0.14, 0.76], [1.28, alt - 0.1]]) peca(de + 0.02, de + (larg - 0.18) / 3 - 0.02, y1, y2, 0.055, matFriso2);
+      }
+      for (const y of [0.84, 1.06]) peca(0.11, larg - 0.11, y, y + 0.16, 0.055, matFriso2);
+    }
+    else if (lisa) { // folha lisa com maçaneta de alavanca e espelho comprido, dos dois lados
+      for (const v of [-1, 1]) {
+        const ferragem = (de, ate, y1, y2, fundo, frente) => {
+          const [p0, p1] = [de * dir, ate * dir].sort((m, n) => m - n), [z1, z2] = [fundo * v, frente * v].sort((m, n) => m - n);
+          bloco(p0, p1, y1, y2, z1, z2, matFerro, giro).userData.folha = conjunto;
+        };
+        ferragem(larg - 0.085, larg - 0.045, 0.9, 1.12, 0.017, 0.028);
+        ferragem(larg - 0.175, larg - 0.055, 1.035, 1.06, 0.04, 0.062);
+        ferragem(larg - 0.075, larg - 0.055, 1.035, 1.06, 0.028, 0.062);
+      }
+    }
+    else if (deposito) for (let i = 1; i < 7; i++) peca(larg * i / 7 - 0.004, larg * i / 7 + 0.004, 0.01, alt - 0.005, 0.04, matFriso);
+    else {
+      const n = porta ? 3 : 2, passo = (alt - 0.08) / n;
+      for (let i = 0; i < n; i++) peca(0.07, larg - 0.07, 0.08 + i * passo, 0.08 + i * passo + passo - 0.08, 0.05, matAlmofada);
+    }
+    if (!envidracada && !lisa) peca(larg - 0.08, larg - 0.04, porta ? 0.98 : alt / 2 - 0.06, porta ? 1.08 : alt / 2 + 0.02, 0.09, matFerro); // puxador
+    casa.add(giro);
+    if (lisa) { // batente cinza
+      for (const [x1, x2] of [[a, a + 0.012], [b - 0.012, b]]) bloco(x1, x2, 0, 2.1, pos - 0.062, pos + 0.062, matCinza);
+      bloco(a, b, 2.088, 2.1, pos - 0.062, pos + 0.062, matCinza);
+    }
+    // sentido do giro que leva a folha para o lado escolhido
+    conjunto.partes.push({ giro, sinal: (eixo === 'x' ? -1 : 1) * lado * dir });
+  }
+  folhas.push(conjunto);
+}
+// janelinha de banheiro (conforme a foto): vitrô em duas metades; a de baixo é fixa e a de cima
+// bascula quando a alavanca, do lado de dentro, é abaixada. Fica na parede x = 0, com o lado de dentro em +x
+function vitro(a, b, y1, y2) {
+  const conjunto = { aberta: false, angulo: 0, maximo: 1.3, partes: [] };
+  const aluminio = clarear(fosco(0xd9dcdc)), vidraca = vidro(0x101820, 0.75);
+  const meio = (y1 + y2) / 2, cz = (a + b) / 2, larg = b - a - 0.05, alto = (y2 - y1) / 2 - 0.03;
+  const peca = (x1, x2, c, d, e, f, mat, pai) => { const m = bloco(x1, x2, c, d, e, f, mat, pai); m.userData.folha = conjunto; return m; };
+  for (const [c, d, e, f] of [[y1, y1 + 0.022, a, b], [y2 - 0.022, y2, a, b], [meio - 0.012, meio + 0.012, a, b], [y1, y2, a, a + 0.022], [y1, y2, b - 0.022, b]])
+    peca(-0.035, 0, c, d, e, f, aluminio);
+  peca(-0.022, -0.016, y1 + 0.02, meio, a + 0.02, b - 0.02, vidraca);
+  const folha = new THREE.Group(); // gira pelo meio, na horizontal
+  folha.position.set(-0.018, (meio + y2) / 2, cz);
+  casa.add(folha);
+  peca(-0.003, 0.003, -alto / 2, alto / 2, -larg / 2, larg / 2, vidraca, folha);
+  for (const y of [-alto / 2, alto / 2 - 0.014]) peca(-0.007, 0.007, y, y + 0.014, -larg / 2, larg / 2, aluminio, folha);
+  const alavanca = new THREE.Group();
+  alavanca.position.set(0.068, meio, b - 0.035);
+  casa.add(alavanca);
+  peca(-0.007, 0.007, 0, 0.11, -0.007, 0.007, matFerro, alavanca);
+  peca(-0.012, 0.012, 0.095, 0.125, -0.012, 0.012, matFerro, alavanca);
+  conjunto.partes.push({ giro: folha, eixo: 'z', sinal: -1 }, { giro: alavanca, eixo: 'z', sinal: -1.8 });
+  folhas.push(conjunto);
+}
+// porta sanfonada de PVC amadeirado (conforme a foto): ripas em zigue-zague que se recolhem para o lado do
+// início do vão (no banheiro social, o lado do quarto do forro; na suíte, a esquerda de quem entra)
+function sanfona(eixo, pos, a, b) {
+  const conjunto = { aberta: false, angulo: 0, maximo: 1.3, partes: [] };
+  const claro = clarear(fosco(0xc9966a)), escuro = clarear(fosco(0xb58257));
+  const n = 8, w = (b - a) / n;
+  // u = ao longo do vão, v = para fora do plano da parede
+  const ponto = (u, v, y) => eixo === 'x' ? [a + u, y, pos + v] : [pos + v, y, a + u];
+  const caixa = (u1, u2, y1, y2, v1, v2, mat) => {
+    const [x1, , z1] = ponto(u1, v1, 0), [x2, , z2] = ponto(u2, v2, 0);
+    bloco(x1, x2, y1, y2, z1, z2, mat).userData.folha = conjunto;
+  };
+  // batente de madeira por dentro do vão
+  for (const [u1, u2] of [[0, 0.012], [b - a - 0.012, b - a]]) caixa(u1, u2, 0, 2.1, -0.062, 0.062, claro);
+  caixa(0, b - a, 2.085, 2.1, -0.062, 0.062, claro);
+  const ripas = Array.from({ length: n }, (_, i) => {
+    const g = new THREE.Group();
+    casa.add(g);
+    const mat = i % 2 ? escuro : claro;
+    const m = eixo === 'x' ? bloco(-w / 2, w / 2, 0.02, 2.08, -0.009, 0.009, mat, g) : bloco(-0.009, 0.009, 0.02, 2.08, -w / 2, w / 2, mat, g);
+    m.userData.folha = conjunto;
+    if (i === n - 1) for (const v of [-0.025, 0.025]) { // puxador redondo, dos dois lados
+      const botao = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), escuro);
+      botao.position.set(...(eixo === 'x' ? [0, 1.0, v] : [v, 1.0, 0]));
+      botao.userData.folha = conjunto;
+      g.add(botao);
+    }
+    return g;
+  });
+  // t = 0 fechada (ripas no plano da parede), 1 recolhida (quase de lado)
+  const pose = t => ripas.forEach((g, i) => {
+    const teta = t * 1.42, passo = w * Math.cos(teta), lado = i % 2 ? 1 : -1;
+    g.position.set(...ponto(i * passo + passo / 2, 0, 0));
+    g.rotation.y = lado * teta;
+  });
+  pose(0);
+  // todas as ripas respondem ao toque; uma só chamada de "pose" move o conjunto
+  ripas.forEach((giro, i) => conjunto.partes.push({ giro, pose: i ? () => {} : pose }));
+  conjunto.bloqueio = eixo === 'x' ? [a, b, pos - 0.05, pos + 0.05] : [pos - 0.05, pos + 0.05, a, b];
+  conjunto.fechado = [...conjunto.bloqueio];
+  obstaculos.push(conjunto.bloqueio);
+  folhas.push(conjunto);
+}
+function abrirFechar(c) {
+  c.aberta = !c.aberta;
+  // porta aberta deixa passar
+  if (c.bloqueio) c.bloqueio.splice(0, 4, ...(c.aberta ? [999, 999, 999, 999] : c.fechado));
+  if (c.animando) return;
+  c.animando = true;
+  let antes = performance.now();
+  const passo = agora => {
+    const alvo = c.aberta ? c.maximo || 1.65 : 0, d = Math.max(0, agora - antes) / 250;
+    antes = agora;
+    c.angulo = c.angulo < alvo ? Math.min(alvo, c.angulo + d) : Math.max(alvo, c.angulo - d);
+    for (const { giro, sinal, eixo = 'y', sobe, pose } of c.partes)
+      if (pose) pose(c.angulo / c.maximo); else if (sobe) giro.position.y = sobe * c.angulo / c.maximo; else giro.rotation[eixo] = sinal * c.angulo;
+    desenhar();
+    if (c.angulo !== alvo) requestAnimationFrame(passo); else c.animando = false;
+  };
+  requestAnimationFrame(passo);
+}
+// janelas da frente (sala e quarto do banheiro), conforme as fotos: bandeira em arco com treliça,
+// moldura cinza, peitoril de granito e, por fora, a grade que acompanha o arco
+const trelica = textura(128, 128, g => {
+  g.fillStyle = '#4c555a'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#d5d8d8'; g.lineWidth = 7;
+  for (let i = -128; i <= 256; i += 32) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.stroke();
+    g.beginPath(); g.moveTo(i, 128); g.lineTo(i + 128, 0); g.stroke();
+  }
+});
+trelica.repeat.set(5, 3);
+function arcoDaFrente(a, b, peitoril, verga) {
+  const meio = (a + b) / 2, r = (b - a) / 2, alto = 0.32, z = 9.61;
+  const treli = new THREE.MeshLambertMaterial({ map: trelica, side: THREE.DoubleSide });
+  for (const lado of [-0.067, 0.056]) { // por dentro fica à frente da pintura e do gesso
+    for (const [geo, mat] of [[new THREE.CircleGeometry(r, 32, 0, Math.PI), treli], [new THREE.RingGeometry(r, r + 0.07, 32, 1, 0, Math.PI), matCinza]]) {
+      const m = new THREE.Mesh(geo, mat);
+      if (geo.type === 'RingGeometry') mat.side = THREE.DoubleSide;
+      m.scale.y = alto / r;
+      m.position.set(meio, verga, z + lado);
+      casa.add(m);
+    }
+  }
+  for (const x of [a - 0.07, b]) bloco(x, x + 0.07, peitoril, verga, z + 0.05, z + 0.068, matCinza);
+  bloco(a, b, verga - 0.03, verga + 0.015, z + 0.05, z + 0.07, matCinza);
+  // a mesma moldura do lado de dentro
+  for (const x of [a - 0.07, b]) bloco(x, x + 0.07, peitoril, verga, z - 0.07, z - 0.055, matCinza);
+  bloco(a, b, verga - 0.03, verga + 0.015, z - 0.072, z - 0.055, matCinza);
+  bloco(a - 0.07, b + 0.07, peitoril - 0.05, peitoril, z - 0.02, z + 0.09, fosco(0x3f4245));
+
+  // grade: passa um pouco do vão para todos os lados
+  const ferro = clarear(fosco(0xaeb4b6)), rg = r + 0.1, x1 = meio - rg, x2 = meio + rg;
+  const base = peitoril - 0.13, mola = verga + 0.04, flecha = alto + 0.12, zg = z + 0.125;
+  const topo = x => mola + flecha * Math.sqrt(Math.max(0, 1 - ((x - meio) / (rg * 1.04)) ** 2));
+  const barra = (de, ate, y1, y2) => bloco(de, ate, y1, y2, zg - 0.008, zg + 0.008, ferro);
+  const n = Math.round(2 * rg / 0.105);
+  for (let i = 0; i <= n; i++) { const x = x1 + i * 2 * rg / n; barra(x - 0.007, x + 0.007, base, topo(x)); }
+  for (const y of [base, (base + mola) / 2, mola]) barra(x1, x2, y, y + 0.02);
+  const pontos = Array.from({ length: 25 }, (_, i) => { const x = x1 + i * 2 * rg / 24; return new THREE.Vector3(x, topo(x), zg); });
+  casa.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontos), 48, 0.01, 6), ferro));
+}
+// janela quadriculada do quarto do alçapão (conforme a foto): madeira por dentro; por fora, cinza,
+// com vidro canelado e grade de ferro
+const canelado = textura(64, 64, g => {
+  g.fillStyle = '#26302f'; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#7d8a88';
+  for (let i = 0; i < 64; i += 16) g.fillRect(i, 0, 5, 64);
+});
+canelado.repeat.set(10, 1);
+function quadriculada(pos, a, b, peitoril, verga) {
+  const madeira = fosco(0x9c5a3c), cinza = clarear(fosco(0x9aa0a4));
+  // a metade de baixo levanta, passando por dentro da de cima
+  const conjunto = { aberta: false, angulo: 0, maximo: 1.3, partes: [] };
+  const baixo = new THREE.Group(), meio = (peitoril + verga) / 2;
+  casa.add(baixo);
+  conjunto.partes.push({ giro: baixo, sobe: (verga - peitoril) / 2 - 0.01 });
+  folhas.push(conjunto);
+  const vidros = [[-1, new THREE.MeshLambertMaterial({ map: canelado, transparent: true, opacity: 0.85 })], [1, vidro(0x4dabf7, 0.45)]];
+  // a metade que corre é um pouco mais fina, para sumir por dentro da fixa quando está levantada
+  for (const [y1, y2, pai, meia, larg, folga] of [[meio, verga, casa, 0.06, 0.022, 0.002], [peitoril, meio, baixo, 0.052, 0.019, 0.009]]) {
+    const peca = (...medidas) => { bloco(...medidas, pai).userData.folha = conjunto; };
+    // [de x, até x, material]: metade de fora cinza, metade de dentro cor de madeira
+    for (const [x1, x2, mat] of [[pos - meia, pos, cinza], [pos, pos + meia, madeira]]) {
+      for (let i = 0; i <= 3; i++) {
+        const q = a + (b - a) * i / 3;
+        peca(x1, x2, y1, y2, q - larg, q + larg, mat);
+      }
+      for (let i = 0; i <= 3; i++) {
+        const h = y1 + (y2 - y1) * i / 3;
+        peca(x1, x2, h - larg, h + larg, a, b, mat);
+      }
+    }
+    // o vidro: canelado para quem olha de fora, azulado para quem olha de dentro
+    for (const [lado, mat] of vidros) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, y2 - y1), mat);
+      m.position.set(pos + lado * folga, (y1 + y2) / 2, (a + b) / 2);
+      m.rotation.y = lado * Math.PI / 2;
+      m.userData.folha = conjunto;
+      pai.add(m);
+    }
+  }
+  // moldura e peitoril por fora
+  for (const [y1, y2, z1, z2] of [[peitoril - 0.04, verga + 0.04, a - 0.04, a], [peitoril - 0.04, verga + 0.04, b, b + 0.04], [verga, verga + 0.04, a, b], [peitoril - 0.04, peitoril, a, b]])
+    bloco(pos - 0.066, pos - 0.05, y1, y2, z1, z2, cinza);
+  const ferro = clarear(fosco(0xaeb4b6)), [z1, z2, y1, y2] = [a - 0.11, b + 0.11, peitoril - 0.08, verga + 0.22];
+  const barra = (de, ate, c, d) => bloco(pos - 0.13, pos - 0.114, c, d, de, ate, ferro);
+  for (let i = 0; i <= 9; i++) { const z = z1 + (z2 - z1 - 0.014) * i / 9; barra(z, z + 0.014, y1, y2); }
+  for (const y of [y1, peitoril + (verga - peitoril) * 0.6, y2 - 0.022]) barra(z1, z2, y, y + 0.022);
+  // chumbadores que prendem a grade na parede
+  for (const z of [z1, z2 - 0.014]) for (const y of [y1, y2 - 0.022]) bloco(pos - 0.13, pos - 0.05, y, y + 0.022, z, z + 0.014, ferro);
+}
+// depósito e entrada: batente cinza e, por fora da porta, a grade de ferro (conforme as fotos)
+{
+  for (const [y1, y2, z1, z2] of [[0, 2.15, -0.9, -0.85], [0, 2.15, -0.15, -0.1], [2.1, 2.15, -0.85, -0.15]])
+    bloco(3.245, 3.265, y1, y2, z1, z2, matCinza);
+  // batente cinza da porta de entrada
+  for (const [y1, y2, z1, z2] of [[0, 2.15, 3.28, 3.33], [0, 2.15, 4.22, 4.27], [2.1, 2.15, 3.33, 4.22]])
+    bloco(6.295, 6.315, y1, y2, z1, z2, matCinza);
+  // grades de ferro com cadeado. sentido = para onde a folha fechada vai a partir da dobradiça (em z);
+  // abertura = quanto gira para fora: a do depósito encosta na parede do canto, a da entrada na própria parede
+  const ferro = clarear(fosco(0xaeb4b6));
+  for (const [x, z, larg, sentido, abertura] of [[3.29, -0.11, 0.76, -1, 1.65], [6.335, 3.29, 0.96, 1, 3.1]]) {
+    const grade = { aberta: false, angulo: 0, maximo: abertura, partes: [] };
+    const giro = new THREE.Group();
+    giro.position.set(x, 0, z);
+    casa.add(giro);
+    const peca = (de, ate, y1, y2, esp = 0.018, mat = ferro) => {
+      const [z1, z2] = [de * sentido, ate * sentido].sort((m, n) => m - n);
+      bloco(-esp / 2, esp / 2, y1, y2, z1, z2, mat, giro).userData.folha = grade;
+    };
+    const n = Math.round(larg / 0.076);
+    for (let i = 0; i <= n; i++) peca(i * (larg - 0.014) / n, i * (larg - 0.014) / n + 0.014, 0.03, 2.13);
+    for (const y of [0.03, 1.5, 2.105]) peca(0, larg, y, y + 0.025);
+    for (const y of [0.55, 1.0]) { // as duas travessas que fazem um degrau no meio
+      peca(0, larg * 0.45, y, y + 0.035);
+      peca(larg * 0.45, larg, y + 0.06, y + 0.095);
+      peca(larg * 0.45 - 0.01, larg * 0.45 + 0.01, y, y + 0.095);
+    }
+    peca(larg - 0.17, larg - 0.12, 0.95, 1.02, 0.05, fosco(0x8a6d3b)); // cadeado
+    peca(0, larg, 0.03, 2.13, 0.02, new THREE.MeshBasicMaterial({ visible: false })); // o toque entre as barras também conta
+    grade.partes.push({ giro, sinal: sentido });
+    grade.bloqueio = [x - 0.02, x + 0.02, ...[z, z + larg * sentido].sort((m, n) => m - n)];
+    grade.fechado = [...grade.bloqueio];
+    obstaculos.push(grade.bloqueio);
+    folhas.push(grade);
+  }
+}
+// grade de ferro por fora da janela da cozinha, ao lado do depósito (conforme a foto)
+{
+  const ferro = clarear(fosco(0xaeb4b6)), [x1, x2, y1, y2] = [4.54, 5.72, 0.86, 2.05];
+  const barra = (a, b, c, d) => bloco(a, b, c, d, -0.085, -0.065, ferro);
+  for (const x of [x1, x2 - 0.04]) barra(x, x + 0.04, y1, y2);
+  for (let i = 1; i < 10; i++) barra(x1 + (x2 - x1) * i / 10 - 0.007, x1 + (x2 - x1) * i / 10 + 0.007, y1, y2);
+  for (const y of [y1, 1.18, 1.53, 1.68, y2 - 0.03]) barra(x1, x2, y, y + 0.025);
+}
+// soleiras conforme as fotos, todas quase no nível do piso
+const pedra = (desenhar, repetir = 1) => {
+  const t = textura(256, 64, desenhar);
+  t.repeat.set(repetir, 1);
+  t.anisotropy = 8;
+  return new THREE.MeshLambertMaterial({ map: t });
+};
+const SOLEIRAS = {
+  // banheiro social: granito preto salpicado
+  'z 2.01 3.15': pedra(g => {
+    const sorte = sorteio(311);
+    g.fillStyle = '#161616'; g.fillRect(0, 0, 256, 64);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = ['#3d3c39', '#5a5850', '#0a0a0a', '#8b877a'][i % 11 === 0 ? 3 : i % 3];
+      g.fillRect(sorte() * 256, sorte() * 64, 1.5, 1.5);
+    }
+  })
+};
+// entradas da casa e do quarto suíte: o próprio piso de dentro, só um pouco mais alto, com o rejunte claro
+// na quina de quem chega (lado -z na suíte, +x na entrada)
+function degrauDoPiso(eixo, pos, a, b) {
+  const caixa = (de, ate, alto, p1, p2, mat) => eixo === 'x' ? bloco(de, ate, 0, alto, p1, p2, mat) : bloco(p1, p2, 0, alto, de, ate, mat);
+  const m = caixa(a, b, 0.02, pos - 0.07, pos + 0.07, new THREE.MeshLambertMaterial({ map: texPiso }));
+  const v = m.geometry.attributes.position, uv = m.geometry.attributes.uv;
+  // mesmas coordenadas do desenho do piso, para as tábuas continuarem
+  for (let i = 0; i < v.count; i++) uv.setXY(i, (m.position.x + v.getX(i)) / 6.25, 1 - (m.position.z + v.getZ(i)) / 9.61);
+  const quina = eixo === 'x' ? [pos - 0.078, pos - 0.068] : [pos + 0.068, pos + 0.078];
+  caixa(a, b, 0.021, ...quina, fosco(0xb9b2a6));
+}
 for (const linha of PAREDES) {
   const [eixo, pos, ini, fim, aberturas, alto = 2.8] = linha;
   const trecho = (a, b, y1, y2, mat, esp = 0.05) =>
@@ -402,34 +740,21 @@ for (const linha of PAREDES) {
     if (a > cursor) parede(cursor, a, 0, alto);
     if (tipo === 'janela') {
       parede(a, b, 0, peitoril); parede(a, b, verga, alto);
-      trecho(a, b, peitoril, verga, matJanela, 0.02);
-      if (arco === 'quadriculada') {
-        // só para paredes no eixo z
-        const madeira = fosco(0x9c5a3c);
-        for (let i = 0; i <= 3; i++) {
-          const q = a + (b - a) * i / 3;
-          bloco(pos - 0.06, pos + 0.06, peitoril, verga, q - 0.02, q + 0.02, madeira);
-        }
-        for (let i = 0; i <= 6; i++) {
-          const h = peitoril + (verga - peitoril) * i / 6;
-          bloco(pos - 0.06, pos + 0.06, h - 0.02, h + 0.02, a, b, madeira);
-        }
-      }
-      if (arco === 'arco') {
-        const meia = new THREE.Mesh(new THREE.CircleGeometry((b - a) / 2, 24, 0, Math.PI),
-          new THREE.MeshLambertMaterial({ color: 0x4dabf7, side: THREE.DoubleSide }));
-        meia.scale.y = 0.6;
-        // um arco em cada face da parede (só para paredes no eixo x)
-        for (const lado of [-0.056, 0.056]) {
-          const m = meia.clone();
-          m.position.set((a + b) / 2, verga, pos + lado);
-          casa.add(m);
-        }
-      }
+      if (eixo === 'z' && pos === 0 && b - a < 0.5) vitro(a, b, peitoril, verga);
+      else if (arco !== 'quadriculada') fechamento(eixo, pos, a, b, peitoril, verga, false, 0.02);
+      if (arco === 'quadriculada') quadriculada(pos, a, b, peitoril, verga); // só para paredes no eixo z
+      if (eixo === 'x' && pos === 9.61) arcoDaFrente(a, b, peitoril, verga);
     } else {
       parede(a, b, 2.1, alto);
       if (tipo === 'porta') {
-        trecho(a, b, 0, 0.03, matBatente, 0.07);
+        const chave = `${eixo} ${pos} ${a}`, soleira = SOLEIRAS[chave];
+        if (chave === 'x 5.41 2.05' || chave === 'z 6.25 3.33') degrauDoPiso(eixo, pos, a, b);
+        // o quarto de visita e o depósito não têm soleira: o piso passa direto
+        else if (chave !== 'x 2.9 2.06' && chave !== 'z 3.2 -0.85')
+          trecho(a, b, 0, soleira ? 0.012 : 0.03, soleira || matBatente, 0.07);
+        // os dois banheiros têm porta sanfonada
+        if (chave === 'z 2.01 3.15' || chave === 'x 5.41 0.17') sanfona(eixo, pos, a, b);
+        else fechamento(eixo, pos, a, b, 0, 2.1, true);
       }
     }
     cursor = b;
@@ -547,13 +872,17 @@ const marmoreSocial = estampa(0.4, 0.5, 320, 400, g => {
 const tintaSocial = clarear(azulejo(0xefdaa8));
 const ALTO = 1.14; // seis fiadas
 const social = [[0, ALTO, brancoSocial], [ALTO, 2.8, tintaSocial]];
-revestir('z', 0.055, 2.95, 4.24, social);
+revestir('z', 0.055, 2.95, 4.24, social, [[3.38, 3.72, 1.6, 1.95]]);
 revestir('x', 4.235, 0.05, 1.96, social);
 revestir('z', 1.955, 2.95, 4.24, social, [[3.15, 3.85, 0, 2.1]]);
-revestir('x', 2.955, 0.05, 0.3, social);
-revestir('x', 2.955, 0.3, 1.96, [[0, ALTO, marmoreSocial], social[1]]);
-// Quartos: barrado marrom até o peitoril, filete verde-escuro e creme em cima (conforme o vídeo)
-const pintura = [[0, 1.0, azulejo(0xc27a58)], [1.0, 1.04, azulejo(0x4d5a33)], [1.04, 2.8, clarear(azulejo(0xefdaa8))]];
+revestir('x', 2.955, 0.05, 0.75, social); // dentro do box é tudo azulejo branco
+revestir('x', 2.955, 0.75, 1.96, [[0, ALTO, marmoreSocial], social[1]]);
+// o azulejo desce até o fundo do rebaixo, com as juntas continuando as de cima
+for (const [x1, x2, z1, z2, u] of [[0.051, 0.059, 2.95, 4.24, 'z'], [0.05, 0.75, 2.951, 2.959, 'x'], [0.05, 0.75, 4.231, 4.239, 'x']])
+  medirPecas(bloco(x1, x2, -0.035, 0, z1, z2, social[0][2]), u, 'y', 0);
+// Quarto do forro (conforme a foto): rosado embaixo, filete creme, faixa verde-acinzentada e creme em cima
+const cremeParede = clarear(azulejo(0xefdaa8));
+const pintura = [[0, 0.92, clarear(azulejo(0xcb8f7e))], [0.92, 0.95, cremeParede], [0.95, 1.12, azulejo(0x766e4f)], [1.12, 2.8, cremeParede]];
 // quarto do forro
 revestir('z', 0.055, 0.05, 2.85, pintura, [[0.20, 1.15, 1.0, 2.3]]);
 revestir('x', 0.055, 0.05, 2.87, pintura);
@@ -566,7 +895,7 @@ const florQuarto = estampa(0.2, 0.5, 256, 640, g => {
   rejunte(g, 256, 640, '#c79c98', 5);
 });
 const gessoPorta = clarear(azulejo(0xfaf8f2));
-const pinturaGesso = [[0, 1.0, florQuarto], [1.0, 1.08, gessoPorta], [1.08, 2.8, pintura[2][2]]];
+const pinturaGesso = [[0, 1.0, florQuarto], [1.0, 1.08, gessoPorta], [1.08, 2.8, cremeParede]];
 revestir('z', 0.055, 5.46, 9.56, pinturaGesso);
 revestir('z', 2.715, 5.46, 9.56, pinturaGesso);
 revestir('x', 5.465, 0.05, 2.72, pinturaGesso, [[0.17, 0.88, 0, 2.1], [2.05, 2.75, 0, 2.1]]);
@@ -590,7 +919,8 @@ revestir('z', 6.195, 2.95, 9.56, creme, [[3.33, 4.22, 0, 2.1]]);
 revestir('x', 9.555, 2.825, 6.195, creme, [[4.78, 5.89, 0.55, 2.1]]);
 revestir('z', 2.825, 5.41, 9.56, creme);
 revestir('x', 5.355, 2.065, 2.825, creme, [[2.05, 2.75, 0, 2.1]]);
-revestir('z', 2.065, 2.95, 5.36, creme, [[3.15, 3.85, 0, 2.1]]);
+// do lado de fora do banheiro social a parede é arroxeada (conforme a foto)
+revestir('z', 2.065, 2.95, 5.36, [[0, 2.8, clarear(azulejo(0x73525e))]], [[3.15, 3.85, 0, 2.1]]);
 const texSocial = textura(400, 400, g => { // piso claro marmorizado em peças de 20x20
   g.fillStyle = '#d6d3cb'; g.fillRect(0, 0, 400, 400);
   marmore(g, 400, 400, 97, 60);
@@ -598,7 +928,15 @@ const texSocial = textura(400, 400, g => { // piso claro marmorizado em peças d
 });
 const matPisoSocial = new THREE.MeshLambertMaterial({ map: texSocial });
 matPisoSocial.userData.peca = [0.4, 0.4];
-medirPecas(bloco(0.05, 1.96, 0, 0.012, 2.95, 4.24, matPisoSocial), 'x', 'z');
+medirPecas(bloco(0.75, 1.96, 0, 0.012, 2.95, 4.24, matPisoSocial), 'x', 'z');
+// box rebaixado (conforme a foto): mesmo piso, um degrau abaixo, com o ralo
+medirPecas(bloco(0.05, 0.75, -0.039, -0.035, 2.95, 4.24, matPisoSocial), 'x', 'z');
+medirPecas(bloco(0.742, 0.75, -0.035, 0.012, 2.95, 4.24, matPisoSocial), 'z', 'y'); // a face do degrau
+{
+  const inox = fosco(0xb9bec4), fresta = fosco(0x2a2c2e), [x, z] = [0.48, 3.55];
+  bloco(x - 0.055, x + 0.055, -0.035, -0.031, z - 0.055, z + 0.055, inox);
+  for (const dz of [-0.03, -0.01, 0.01, 0.03]) bloco(x - 0.038, x + 0.038, -0.031, -0.0302, z + dz - 0.004, z + dz + 0.004, fresta);
+}
 // piso da suíte: peças pequenas claras, marmorizadas, com rejunte escuro
 const texSuite = textura(384, 480, g => {
   const sorte = sorteio(67);
@@ -1764,11 +2102,11 @@ const antesDosMoveis = casa.children.length;
   const box = fosco(0xd9d2c3), lencol = fosco(0xb9716c), friso = fosco(0x4a2320), travesseiro = fosco(0xe8e2d4);
   const puxador = fosco(0x2b1a10), madeira = fosco(0xa87445), gaveta = fosco(0xf7f1e3);
   gaveta.emissive?.set(0x4a4a48); // sem isso o branco fica cinza na sombra
-  // cama (1,72 de comprimento x 1,78 de largura): cabeceira na parede do lado do corredor, no meio dela
-  for (const x of [1.08, 2.6]) for (const z of [6.72, 8.3]) bloco(x - 0.04, x + 0.04, 0, 0.1, z - 0.04, z + 0.04, puxador);
-  bloco(0.99, 2.71, 0.1, 0.52, 6.62, 8.4, box);
-  bloco(0.985, 2.715, 0.42, 0.435, 6.615, 8.405, friso);
-  bloco(1.0, 2.7, 0.52, 0.545, 6.63, 8.39, lencol);
+  // cama (1,60 de comprimento x 1,78 de largura): cabeceira na parede do lado do corredor, no meio dela
+  for (const x of [1.2, 2.6]) for (const z of [6.72, 8.3]) bloco(x - 0.04, x + 0.04, 0, 0.1, z - 0.04, z + 0.04, puxador);
+  bloco(1.11, 2.71, 0.1, 0.52, 6.62, 8.4, box);
+  bloco(1.105, 2.715, 0.42, 0.435, 6.615, 8.405, friso);
+  bloco(1.12, 2.7, 0.52, 0.545, 6.63, 8.39, lencol);
   for (const z of [6.79, 7.61]) bloco(2.25, 2.66, 0.545, 0.66, z, z + 0.62, travesseiro);
   // cômoda de madeira na parede oposta, de frente para os pés da cama (u = ao longo da parede, v = profundidade)
   const peca = (u1, u2, y1, y2, v1, v2, mat) => bloco(v1, v2, y1, y2, 7.51 + u1, 7.51 + u2, mat);
@@ -1780,7 +2118,7 @@ const antesDosMoveis = casa.children.length;
   peca(-0.6235, 0.6235, 0.052, 0.14, 0.49, 0.53, madeira); // rodapé
   for (const y of [0.14, 0.395, 0.65]) // cada gaveta deixa 3,5 cm de cava em cima
     for (const [u1, u2] of [[-0.6215, -0.002], [0.002, 0.6215]]) peca(u1, u2, y, y + 0.22, 0.49, 0.535, gaveta);
-  obstaculos.push([0.98, 2.72, 6.62, 8.4, true], [0.05, 0.54, 6.86, 8.16, true]);
+  obstaculos.push([1.1, 2.72, 6.62, 8.4, true], [0.05, 0.54, 6.86, 8.16, true]);
 }
 
 // TV de 42" e prateleira de madeira na parede entre as duas portas (quarto do banheiro)
@@ -2599,6 +2937,14 @@ function selecionar(x, y) {
   };
   const toque = new THREE.Vector2(x, y);
   let alvo = hit && dono(hit.object);
+  if (!alvo) { // porta ou janela: abre e fecha; no passeio, só se não houver parede na frente
+    const folha = raio.intersectObjects(folhas.flatMap(c => c.partes.flatMap(p => p.giro.children)), false)[0];
+    const muro = modo === 'andar' && folha && raio.intersectObjects(muros, false)[0];
+    if (folha && !(muro && muro.distance < folha.distance - 0.1)) {
+      mostrarConduites([]); fecharCard();
+      return abrirFechar(folha.object.userData.folha);
+    }
+  }
   if (!alvo) {
     const perto = visiveis.map(g => [g, naTela(g).distanceTo(toque)]).sort((a, b) => a[1] - b[1])[0];
     if (perto && perto[1] < 24) alvo = perto[0];
