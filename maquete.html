@@ -1873,6 +1873,15 @@ const antesDosMoveis = casa.children.length;
   bloco(2.97, 3.0, 0.9, 0.96, 1.16, 2.85, granito);
   bloco(3.08, 3.43, 0.9, 0.903, 1.74, 2.27, inox);
   bloco(3.11, 3.4, 0.903, 0.905, 1.77, 2.24, fosco(0x80868d));
+  // armário aéreo de aço branco, duas portas com puxador cromado, em cima da pia (conforme a foto)
+  const aco = clarear(fosco(0xf4f4ee));
+  bloco(2.975, 3.255, 1.6, 2.12, 1.6, 2.44, aco);
+  for (const [z1, z2] of [[1.602, 2.017], [2.023, 2.438]]) {
+    bloco(3.255, 3.27, 1.602, 2.118, z1, z2, aco);
+    bloco(3.27, 3.274, 1.69, 2.07, z1 + 0.05, z2 - 0.05, aco); // almofada em relevo
+    for (const z of [z1 + 0.07, z2 - 0.08]) bloco(3.27, 3.29, 1.645, 1.66, z, z + 0.01, inox);
+    bloco(3.29, 3.302, 1.643, 1.662, z1 + 0.06, z2 - 0.06, inox);
+  }
   // botijão de gás azul, entre o fogão e o armário
   cilindro(3.2, 0.02, 0.945, 0.14, 0.04, botijao);
   cilindro(3.2, 0.21, 0.945, 0.185, 0.34, botijao);
